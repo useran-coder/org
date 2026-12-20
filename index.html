@@ -5,7 +5,7 @@
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <meta name="color-scheme" content="light">
 <meta name="org-count" content="100/107">
-<script>var ORG_VER='v4';</script>
+<script>var ORG_VER='v5';</script>
 <title>동방파스텍 전사 조직도</title>
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
@@ -967,6 +967,7 @@ function fit(){
   ui.scale=Math.max(0.2,s);layoutStage();
   vp.scrollTop=0;vp.scrollLeft=Math.max(0,($('#sizer').offsetWidth-vp.clientWidth)/2);saveUI();
 }
+function expandAll(u){walk(u,function(x){delete ui.collapsed[x.id];});}
 function ensureVisible(id){
   var p=pathTo(id);
   p.slice(0,-1).forEach(function(u){delete ui.collapsed[u.id];});
@@ -1094,7 +1095,7 @@ function act(a){
   var f=find(selectedId);if(!f)return;var u=f.u,p=f.p,n,i,j;
   switch(a){
     case 'startEdit':setEdit(true);break;
-    case 'focus':ui.view=u===data.root?'all':u.id;delete ui.collapsed[u.id];saveUI();render();fit();break;
+    case 'focus':ui.view=u===data.root?'all':u.id;expandAll(u);saveUI();render();fit();break;
     case 'clearColor':commit(function(){delete u.color;});break;
     case 'addMember':var m={id:uid('m'),name:'',rank:'',duty:'',lead:false};commit(function(){u.members.push(m);});openDrawer(u.id,m.id);break;
     case 'sortRank':commit(function(){u.members.sort(function(a,b){return (b.lead?1:0)-(a.lead?1:0)||rankIdx(a.rank)-rankIdx(b.rank);});});break;
@@ -1541,7 +1542,7 @@ function bind(){
     var mi=e.target.closest('[data-mid]');
     openDrawer(card.dataset.id,mi?mi.dataset.mid:null);
   });
-  tree.addEventListener('dblclick',function(e){var card=e.target.closest('.card[data-id]');if(!card||editMode)return;var f=find(card.dataset.id);if(f&&f.u.children.length){ui.view=f.u===data.root?'all':f.u.id;saveUI();render();fit();}});
+  tree.addEventListener('dblclick',function(e){var card=e.target.closest('.card[data-id]');if(!card||editMode)return;var f=find(card.dataset.id);if(f&&f.u.children.length){ui.view=f.u===data.root?'all':f.u.id;expandAll(f.u);saveUI();render();fit();}});
   /* 끌어서 옮기기 */
   tree.addEventListener('dragstart',function(e){
     if(!editMode&&!workMode)return;
@@ -1589,7 +1590,8 @@ function bind(){
     var c=e.target.closest('[data-chip]');if(!c)return;var k=c.dataset.chip;
     if(k==='all'){ui.view='all';ui.collapsed={};}
     else if(k==='top'){ui.view='all';ui.collapsed={};divisions().forEach(function(d){if(d.children.length)ui.collapsed[d.id]=true;});}
-    else ui.view=ui.view===k?'all':k;
+    else if(ui.view===k){ui.view='all';}
+    else {ui.view=k;var f=find(k);if(f)expandAll(f.u);}    /* 본부 하나만 볼 때는 아래 파트까지 펼쳐서 보여 줌 */
     saveUI();render();fit();
   });
   $('#tgMembers').checked=!!ui.members;
