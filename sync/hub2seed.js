@@ -15,19 +15,19 @@
 
   /* 기존 데이터 색인: 경로(임원은 임원#n) → 조직, HUB번호 → 구성원 */
   function indexPrev(rootUnit){
-    var byPath={}, byHub={}, ui={n:0};
+    var byPath={}, byHub={}, byHubUnit={}, ui={n:0};
     (function walk(u,anc){
       var p = (u.type==='임원') ? ('임원#'+(ui.n++)) : anc.concat([u.name]).join(' ');
       byPath[p]=u;
-      (u.members||[]).forEach(function(m){ if(m.hubId) byHub[String(m.hubId)]=m; });
+      (u.members||[]).forEach(function(m){ if(m.hubId){ byHub[String(m.hubId)]=m; byHubUnit[String(m.hubId)]=p; } });
       var nextAnc = (u.type==='임원') ? [] : anc.concat([u.name]);
       (u.children||[]).forEach(function(c){ walk(c,nextAnc); });
     })(rootUnit,[]);
-    return {byPath:byPath, byHub:byHub};
+    return {byPath:byPath, byHub:byHub, byHubUnit:byHubUnit};
   }
 
   function convert(hub, prevRoot){
-    var prev = prevRoot ? indexPrev(prevRoot) : {byPath:{},byHub:{}};
+    var prev = prevRoot ? indexPrev(prevRoot) : {byPath:{},byHub:{},byHubUnit:{}};
     var paths = Object.keys(hub);
     var execs = paths.filter(function(p){return /^임원#/.test(p);})
                      .sort(function(a,b){return (+a.split('#')[1])-(+b.split('#')[1]);});
@@ -99,6 +99,22 @@
         colorWalk(c);
       });
     })(rootUnit);
+
+    /* 업무상 파견 다시 적용: 공식 소속은 HUB 를 따르되, 업무이동해 둔 사람은 일하던 조직에 그대로 둡니다 */
+    var byId={};
+    (function w(u){ byId[u.id]=u; u.children.forEach(w); })(rootUnit);
+    Object.keys(prev.byHub).forEach(function(k){
+      var pm=prev.byHub[k];
+      if(!pm.workFrom || !byId[pm.workFrom]) return;
+      var dest=nodes[prev.byHubUnit[k]];
+      if(!dest) return;
+      var cur=null, idx=-1;
+      (function w(u){ u.members.forEach(function(m,i){ if(!cur && String(m.hubId)===k){ cur=u; idx=i; } }); u.children.forEach(w); })(rootUnit);
+      if(!cur || cur===dest) return;
+      var m=cur.members.splice(idx,1)[0];
+      m.lead=false; m.workFrom=pm.workFrom; if(pm.workAt)m.workAt=pm.workAt;
+      dest.members.push(m);
+    });
 
     /* 겸직: 같은 사람이 두 곳 이상이면 마지막 한 곳만 인원으로 셈 */
     var occ={};
