@@ -5,7 +5,7 @@
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <meta name="color-scheme" content="light">
 <meta name="org-count" content="100/107">
-<script>var ORG_VER='v3';</script>
+<script>var ORG_VER='v4';</script>
 <title>동방파스텍 전사 조직도</title>
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
@@ -59,8 +59,8 @@ body.edit .brand p #asOfText{display:none}
 .menu{position:relative}
 .menu>summary{list-style:none}
 .menu>summary::-webkit-details-marker{display:none}
-.pop{position:absolute;right:0;top:40px;z-index:40;min-width:230px;background:#fff;border:1px solid var(--line-2);border-radius:10px;box-shadow:0 12px 32px rgba(16,24,40,.16);padding:6px;display:flex;flex-direction:column}
-.pop button{border:0;background:transparent;text-align:left;padding:9px 12px;border-radius:7px;font-size:13px;display:flex;justify-content:space-between;gap:16px}
+.pop{position:absolute;right:0;top:40px;z-index:40;min-width:300px;background:#fff;border:1px solid var(--line-2);border-radius:10px;box-shadow:0 12px 32px rgba(16,24,40,.16);padding:6px;display:flex;flex-direction:column}
+.pop button{border:0;background:transparent;text-align:left;padding:9px 12px;border-radius:7px;font-size:13px;display:flex;justify-content:space-between;gap:16px;white-space:nowrap}
 .pop button:hover{background:var(--soft)}
 .pop button small{color:var(--ink-3)}
 .pop hr{border:0;border-top:1px solid var(--line);margin:5px 4px}
@@ -272,6 +272,15 @@ table.t td.n,table.t th.n{text-align:right;font-variant-numeric:tabular-nums}
 .mem li.ghost .n{font-weight:600;color:var(--ink-3);text-decoration:line-through}
 .mem li.ghost .d{color:#6d3bd1;text-decoration:none}
 .c-lead .tag.work{margin-left:2px}
+/* v4: 파견 꼬리표가 붙어도 이름·직급이 글자 단위로 쪼개지지 않게 — 꼬리표는 다음 줄로 */
+.mem li{flex-wrap:wrap}
+.mem .n,.mem .r,.c-lead b,.c-lead>span{white-space:nowrap;flex-shrink:0}
+.c-lead{flex-wrap:wrap}
+.c-lead.ldrop{outline:2px dashed #6d3bd1;outline-offset:-2px;border-radius:6px;background:#f5f1fe}
+body.work .editonly{display:inline-flex!important}
+.c-top:has(.tag.work){flex-wrap:wrap;row-gap:3px}
+.c-top:has(.tag.work) .c-name{flex-basis:calc(100% - 60px)}
+.c-top .tag.work{order:3;margin-left:auto}
 .workhint{display:none;align-items:center;gap:10px;padding:7px 24px;background:#f5f1fe;border-bottom:1px solid #ddd0f7;font-size:12.5px;color:#4b2f8f}
 body.work .workhint{display:flex}
 .workhint b{color:#3b2370}
@@ -424,9 +433,10 @@ body.work #viewport{background-image:radial-gradient(#ded3f3 1px,transparent 1px
 </div>
 <div class="workhint">
   <b>업무이동 중</b>
-  <span>이름을 끌어 다른 조직 카드에 놓으면 <b>업무상 파견</b>으로 옮겨집니다 · 공식 인사이동(HUB 조직도)은 그대로 둡니다</span>
+  <span>이름을 끌어 다른 조직 카드에 놓으면 <b>업무상 파견</b> · «라인장 공석» 자리에 놓으면 라인장으로 · 원 소속으로 다시 끌면 원래 자리(라인장 포함)로 · Ctrl+Z 되돌리기</span>
   <span class="sp"></span>
   <button class="btn sm" id="btnWorkSave" type="button">날짜별 저장·불러오기</button>
+  <button class="btn sm" id="btnWorkUndo" type="button" title="되돌리기 (Ctrl+Z)" disabled>↶ 되돌리기</button>
   <button class="btn sm danger" id="btnWorkReset" type="button">복원</button>
   <button class="btn sm primary" id="btnWorkDone" type="button">끝내기</button>
 </div>
@@ -573,8 +583,9 @@ body.work #viewport{background-image:radial-gradient(#ded3f3 1px,transparent 1px
       (function w(u){ u.members.forEach(function(m,i){ if(!cur && String(m.hubId)===k){ cur=u; idx=i; } }); u.children.forEach(w); })(rootUnit);
       if(!cur || cur===dest) return;
       var m=cur.members.splice(idx,1)[0];
+      m.workLead=!!(m.lead||pm.workLead); m.workPos=pm.workPos!=null?pm.workPos:idx;
       m.lead=false; m.workFrom=pm.workFrom; if(pm.workAt)m.workAt=pm.workAt;
-      dest.members.push(m);
+      if(pm.lead&&!dest.members.some(function(x){return x.lead;})){m.lead=true;dest.members.unshift(m);} else dest.members.push(m);
     });
 
     /* 겸직: 같은 사람이 두 곳 이상이면 마지막 한 곳만 인원으로 셈 */
@@ -783,7 +794,7 @@ function ghAction(a){
   else if(a==='now'){ghForm();ghUpload(true);}
   else if(a==='clear'){if(!confirm('이 브라우에 저장된 GitHub 토큰을 지울까요?'))return;gh.token='';delete gh.lastAt;ghSave();ghIdle();openGh();}
 }
-function updateUndo(){$('#btnUndo').disabled=!undoStack.length;$('#btnRedo').disabled=!redoStack.length;}
+function updateUndo(){$('#btnUndo').disabled=!undoStack.length;$('#btnRedo').disabled=!redoStack.length;var w=document.getElementById('btnWorkUndo');if(w)w.disabled=!undoStack.length;}
 
 /* ---------- 트리 도우미 ---------- */
 function walk(u,f,p,d){d=d||0;f(u,p||null,d);(u.children||[]).forEach(function(c){walk(c,f,u,d+1);});}
@@ -1111,10 +1122,12 @@ function mact(a,mid,val){
     case 'move':if(val)moveMember(mid,val);break;
   }
 }
-function moveMember(mid,toId){
-  var r=findMember(mid),t=find(toId);if(!r||!t||r.u.id===toId)return;
-  commit(function(){r.u.members.splice(r.i,1);r.m.lead=false;t.u.members.push(r.m);});
-  toast((r.m.name||'구성원')+' → '+t.u.name+'(으)로 옮겼습니다');
+function moveMember(mid,toId,asLead){
+  var r=findMember(mid),t=find(toId);if(!r||!t)return;
+  if(r.u.id===toId){ if(asLead&&!r.m.lead) commit(function(){t.u.members.forEach(function(x){x.lead=false;});r.u.members.splice(r.i,1);r.m.lead=true;t.u.members.unshift(r.m);}); return; }
+  asLead=asLead&&t.u.type!=='부문';
+  commit(function(){r.u.members.splice(r.i,1);r.m.lead=false;if(asLead){t.u.members.forEach(function(x){x.lead=false;});r.m.lead=true;t.u.members.unshift(r.m);}else t.u.members.push(r.m);});
+  toast((r.m.name||'구성원')+' → '+t.u.name+(asLead?' '+(LEAD_LABEL[t.u.type]||'책임자')+'(으)로':'(으)로')+' 옮겼습니다');
 }
 function moveUnit(id,toId){
   var f=find(id),t=find(toId);if(!f||!t||!f.p)return;
@@ -1180,35 +1193,82 @@ function workIndex(){
 }
 function workMoves(){
   var out=[];
-  walk(data.root,function(u){u.members.forEach(function(m){ if(m.workFrom) out.push({mid:m.id,hubId:m.hubId||'',name:m.name,rank:m.rank,from:m.workFrom,fromName:UNAME[m.workFrom]||'',to:u.id,toName:u.name,at:m.workAt||''}); });});
+  walk(data.root,function(u){u.members.forEach(function(m){ if(m.workFrom) out.push({mid:m.id,hubId:m.hubId||'',name:m.name,rank:m.rank,lead:!!m.lead,from:m.workFrom,fromName:UNAME[m.workFrom]||'',to:u.id,toName:u.name,at:m.workAt||''}); });});
   return out;
 }
 function workCount(){return workMoves().length;}
-function workMove(mid,toId){
-  var r=findMember(mid),t=find(toId);
-  if(!r||!t||r.u.id===toId)return;
-  if(t.u.type==='부문'){toast('부문에는 사람을 둘 수 없습니다');return;}
-  var m=r.m, origin=m.workFrom||r.u.id, back=(origin===toId);
-  commit(function(){
-    r.u.members.splice(r.i,1); m.lead=false;
-    if(back){delete m.workFrom;delete m.workAt;}
-    else {m.workFrom=origin;m.workAt=today();}
-    t.u.members.push(m);
-  });
-  toast(back?((m.name||'구성원')+' 님을 원 소속 '+t.u.name+'(으)로 되돌렸습니다')
-            :((m.name||'구성원')+' 님을 '+t.u.name+'(으)로 업무이동(파견)했습니다'));
+/* v4 (12-20 사용자 «라인장을 옮겼다 다시 옮기면 원상태로 안 감·복원 안 됨»):
+   원인 = 옮길 때 lead(라인장) 표시를 지우기만 하고 기억하지 않아, 되돌려도 일반 구성원(맨 아래)으로 들어갔음.
+   이제 처음 옮길 때 workLead(라인장이었는지)·workPos(원래 순서)를 기억 → 원 소속으로 되돌리거나 복원하면 그대로 돌아감.
+   «라인장 공석» 자리에 놓으면 그 조직 라인장으로 들어감(asLead). */
+/* 업무이동 중 같은 조직 안에서 공석 자리에 올린 «임시 책임자»(workActing = 원래 순서) 되돌리기 */
+function demoteActing(u){
+  u.members.slice().forEach(function(x){ if(x.workActing==null)return; var pos=x.workActing; delete x.workActing; x.lead=false;
+    u.members.splice(u.members.indexOf(x),1); u.members.splice(Math.min(pos,u.members.length),0,x); });
 }
-function workReset(silent){
-  var mv=workMoves();
-  if(!mv.length){if(!silent)toast('업무이동한 사람이 없습니다');return 0;}
+function actingCount(){var n=0;walk(data.root,function(u){u.members.forEach(function(m){if(m.workActing!=null)n++;});});return n;}
+function putBack(t,m,wantLead){
+  var wl=m.workLead||wantLead, wp=m.workPos;
+  if(wl&&t.u.members.some(function(x){return x.lead&&x!==m&&x.workActing!=null;}))demoteActing(t.u);
+  delete m.workFrom;delete m.workAt;delete m.workLead;delete m.workPos;
+  var has=t.u.members.some(function(x){return x.lead&&x!==m;});
+  if(wl&&!has){m.lead=true;t.u.members.unshift(m);return true;}
+  m.lead=false;t.u.members.splice(Math.min(wp==null?t.u.members.length:wp,t.u.members.length),0,m);return false;
+}
+function workMove(mid,toId,asLead){
+  var r=findMember(mid),t=find(toId);
+  if(!r||!t)return;
+  var m=r.m;
+  if(r.u.id===toId){
+    if(asLead&&!m.lead&&!t.u.members.some(function(x){return x.lead;})){
+      commit(function(){r.u.members.splice(r.i,1);if(!m.workFrom)m.workActing=r.i;m.lead=true;t.u.members.unshift(m);});
+      toast((m.name||'구성원')+' 님을 '+t.u.name+' '+(LEAD_LABEL[t.u.type]||'책임자')+' 자리로 올렸습니다 (복원하면 원래대로)');
+    }
+    return;
+  }
+  if(t.u.type==='부문'){toast('부문에는 사람을 둘 수 없습니다');return;}
+  var origin=m.workFrom||r.u.id, back=(origin===toId), has=t.u.members.some(function(x){return x.lead;}), asL=false;
+  if(asLead&&has)toast(t.u.name+' '+(LEAD_LABEL[t.u.type]||'책임자')+' 자리에 이미 사람이 있어 구성원으로 넣습니다');
   commit(function(){
+    r.u.members.splice(r.i,1);
+    if(m.workActing!=null){m.workPos=m.workActing;m.workLead=false;delete m.workActing;m.lead=false;}
+    else if(!m.workFrom){m.workLead=!!m.lead;m.workPos=r.i;}
+    m.lead=false;
+    if(back){asL=putBack(t,m,asLead);}
+    else {m.workFrom=origin;m.workAt=today();
+      if(asLead&&!has){m.lead=true;asL=true;t.u.members.unshift(m);} else t.u.members.push(m);}
+  });
+  var lab=LEAD_LABEL[t.u.type]||'책임자';
+  toast(back?((m.name||'구성원')+' 님을 원 소속 '+t.u.name+(asL?' '+lab+' 자리':'')+'(으)로 되돌렸습니다')
+            :((m.name||'구성원')+' 님을 '+t.u.name+(asL?' '+lab+'(으)로':'(으)로')+' 업무이동(파견)했습니다'));
+}
+/* 라인장 자리 고치기: 책임자 공석인데 원 소속 구성원 중 직책이 «라인장» 등(또는 workLead)인 사람이 한 명이면 그 사람을 책임자로 */
+function leadRepair(){
+  var n=0;
+  walk(data.root,function(u){
+    if(u.type==='부문'||u.type==='임원'||u.members.some(function(m){return m.lead;}))return;
+    var lab=LEAD_LABEL[u.type], c=u.members.filter(function(m){return !m.workFrom&&(m.workLead||(lab&&m.duty===lab));});
+    if(c.length!==1)return;
+    var m=c[0];u.members.splice(u.members.indexOf(m),1);m.lead=true;delete m.workLead;delete m.workPos;u.members.unshift(m);n++;
+  });
+  return n;
+}
+function leadNeedsRepair(){var tmp=data;data=JSON.parse(JSON.stringify(tmp));var n=leadRepair();data=tmp;return n;}
+function workReset(silent){
+  var mv=workMoves(), act=actingCount(), fix=leadNeedsRepair();
+  if(!mv.length&&!fix&&!act){if(!silent)toast('업무이동한 사람이 없습니다');return 0;}
+  if(!mv.length){commit(function(){walk(data.root,demoteActing);leadRepair();});if(!silent)toast('라인장 자리 '+fix+'곳을 원래대로 고쳤습니다');return 0;}
+  commit(function(){
+    /* 원래 순서대로 돌리려면 원래 자리(workPos)가 앞선 사람부터 */
+    walk(data.root,demoteActing);
+    mv.sort(function(a,b){var x=findMember(a.mid),y=findMember(b.mid);return ((x&&x.m.workPos)||0)-((y&&y.m.workPos)||0);});
     mv.forEach(function(x){
       var r=findMember(x.mid),t=find(x.from);
       if(!r||!t)return;
       r.u.members.splice(r.i,1);
-      delete r.m.workFrom;delete r.m.workAt;
-      t.u.members.push(r.m);
+      putBack(t,r.m,false);
     });
+    leadRepair();
   });
   if(!silent)toast('업무이동 '+mv.length+'건을 모두 풀고 처음(공식 조직) 상태로 되돌렸습니다');
   return mv.length;
@@ -1224,8 +1284,9 @@ function workApply(list){
       var t=find(x.to);
       if(!r||!t||r.u.id===x.to)return;
       r.u.members.splice(r.i,1);
+      r.m.workLead=!!r.m.lead;r.m.workPos=r.i;
       r.m.lead=false;r.m.workFrom=r.u.id;r.m.workAt=x.at||today();
-      t.u.members.push(r.m);n++;
+      if(x.lead&&!t.u.members.some(function(y){return y.lead;})){r.m.lead=true;t.u.members.unshift(r.m);} else t.u.members.push(r.m);n++;
     });
   });
   return n;
@@ -1493,17 +1554,19 @@ function bind(){
   tree.addEventListener('dragover',function(e){
     if((!editMode&&!workMode)||!dragInfo)return;var card=e.target.closest('.card[data-id]');
     $$('.card.drop').forEach(function(c){if(c!==card)c.classList.remove('drop');});
+    var ls=dragInfo.type==='member'&&e.target.closest('.c-lead');$$('.c-lead.ldrop').forEach(function(c){if(c!==ls)c.classList.remove('ldrop');});
     if(!card)return;var tid=card.dataset.id;
     if(dragInfo.type==='unit'){var a=find(dragInfo.id),b=find(tid);if(!a||!b||a.u.id===tid||isDesc(a.u,b.u))return;}
-    else{var r=findMember(dragInfo.id);if(!r||r.u.id===tid)return;}
-    e.preventDefault();e.dataTransfer.dropEffect='move';card.classList.add('drop');
+    else{var r=findMember(dragInfo.id);if(!r||(r.u.id===tid&&!(ls&&!r.m.lead)))return;}
+    e.preventDefault();e.dataTransfer.dropEffect='move';card.classList.add('drop');if(ls)ls.classList.add('ldrop');
   });
   tree.addEventListener('drop',function(e){
     var card=e.target.closest('.card[data-id]');if(!card||!dragInfo)return;e.preventDefault();
     var info=dragInfo;dragInfo=null;
-    if(info.type==='member')(workMode?workMove:moveMember)(info.id,card.dataset.id);else moveUnit(info.id,card.dataset.id);
+    var asLead=info.type==='member'&&!!e.target.closest('.c-lead');
+    if(info.type==='member')(workMode?workMove:moveMember)(info.id,card.dataset.id,asLead);else moveUnit(info.id,card.dataset.id);
   });
-  tree.addEventListener('dragend',function(){dragInfo=null;$$('.card.drop,.card.dragging').forEach(function(c){c.classList.remove('drop','dragging');});});
+  tree.addEventListener('dragend',function(){dragInfo=null;$$('.card.drop,.card.dragging,.c-lead.ldrop').forEach(function(c){c.classList.remove('drop','dragging','ldrop');});});
   /* 화면 끌기·확대 */
   var pan=null;
   vp.addEventListener('pointerdown',function(e){
@@ -1548,7 +1611,7 @@ function bind(){
   $('#btnStats').onclick=openStats;
   $('#ghStatus').onclick=openGh;
   window.addEventListener('beforeunload',function(e){if(ghPending||ghBusy){if(gh.token&&gh.auto&&!ghBusy)ghUpload(false);e.preventDefault();e.returnValue='';}});
-  $('#btnUndo').onclick=undo;$('#btnRedo').onclick=redo;
+  $('#btnUndo').onclick=undo;$('#btnRedo').onclick=redo;var bwu=document.getElementById('btnWorkUndo');if(bwu)bwu.onclick=undo;
   $('#moreMenu').addEventListener('click',function(e){var b=e.target.closest('[data-file]');if(b)fileAction(b.dataset.file);});
   document.addEventListener('click',function(e){var m=$('#moreMenu');if(m.open&&!m.contains(e.target))m.open=false;});
   $('#fileIn').onchange=function(){
@@ -1609,7 +1672,7 @@ function bind(){
 }
 
 /* ---------- 시작 ---------- */
-load();ghLoad();bind();
+load();try{if(!localStorage.getItem('orgLeadFixV4')){var _lf=leadRepair();localStorage.setItem('orgLeadFixV4','1');if(_lf)persist();}}catch(e){}ghLoad();bind();
 try{render();}
 catch(err){
   if(savedAt){data=clone(SEED);normalize(data.root);savedAt=null;try{render();toast('브라우저에 저장된 수정본에 문제가 있어 처음 데이터로 열었습니다');}catch(e2){showFatal('조직도를 그리지 못했습니다',e2.message);return;}}
