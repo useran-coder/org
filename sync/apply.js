@@ -11,7 +11,21 @@ var hubPath = process.argv[2], dry = process.argv.indexOf('--dry') > 0;
 if (!hubPath) { console.error('사용법: node sync/apply.js hub.json [--dry]'); process.exit(2); }
 
 var html = fs.readFileSync(FILE, 'utf8');
-var H = require('./hub2seed.js');
+
+/* 변환기는 index.html 안에 들어 있는 사본(HUB2SEED 표시 구간)을 그대로 읽어 씁니다.
+   화면과 자동 반영이 서로 다른 규칙으로 돌아가는 일을 막기 위해 사본을 따로 두지 않습니다. */
+var H;
+(function () {
+  var m = /\/\*HUB2SEED_START\*\/([\s\S]*?)\/\*HUB2SEED_END\*\//.exec(html);
+  if (m) {
+    var mod = { exports: {} };
+    new Function('module', 'exports', m[1])(mod, mod.exports);
+    H = mod.exports;
+    fs.writeFileSync(path.join(__dirname, 'hub2seed.js'), m[1]);   /* 읽기용 사본 갱신 */
+  } else {
+    H = require('./hub2seed.js');
+  }
+})();
 var hub = JSON.parse(fs.readFileSync(hubPath, 'utf8'));
 if (typeof hub === 'string') hub = JSON.parse(hub);          /* 문자열로 저장된 경우 */
 

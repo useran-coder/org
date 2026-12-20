@@ -1,3 +1,4 @@
+
 /* HUB 조직도(hub.dbang.co.kr/org-chart) 추출자료 → 전사 조직도 데이터 변환
    브라우저(조직도 HTML 안) · Node(자동 업데이트 스크립트) 공용.
    입력: {"경로":{t:조직명, g:1(부문), c:"현원 N / 정원 M", m:["이름|HUB번호|직급|직책|대표(1/0)", ...]}, ...} */
@@ -112,8 +113,9 @@
       (function w(u){ u.members.forEach(function(m,i){ if(!cur && String(m.hubId)===k){ cur=u; idx=i; } }); u.children.forEach(w); })(rootUnit);
       if(!cur || cur===dest) return;
       var m=cur.members.splice(idx,1)[0];
+      m.workLead=!!(m.lead||pm.workLead); m.workPos=pm.workPos!=null?pm.workPos:idx;
       m.lead=false; m.workFrom=pm.workFrom; if(pm.workAt)m.workAt=pm.workAt;
-      dest.members.push(m);
+      if(pm.lead&&!dest.members.some(function(x){return x.lead;})){m.lead=true;dest.members.unshift(m);} else dest.members.push(m);
     });
 
     /* 겸직: 같은 사람이 두 곳 이상이면 마지막 한 곳만 인원으로 셈 */

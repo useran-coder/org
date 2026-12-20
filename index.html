@@ -5,7 +5,7 @@
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <meta name="color-scheme" content="light">
 <meta name="org-count" content="100/107">
-<script>var ORG_VER='v5';</script>
+<script>var ORG_VER='v7';</script>
 <title>동방파스텍 전사 조직도</title>
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
@@ -731,7 +731,13 @@ function hm(d){d=d?new Date(d):new Date();return (d.getMonth()+1)+'/'+d.getDate(
 function pagesUrl(){var p=(gh.repo||'').split('/');return p.length===2?'https://'+p[0].toLowerCase()+'.github.io/'+p[1]+'/':'';}
 function setGh(k,msg){ghLast={k:k,msg:msg};var b=$('#ghStatus');if(b){b.className=k;$('span',b).textContent=msg;b.title=msg;}var m=$('#ghMsg');if(m){m.className='ghmsg '+k;m.textContent=msg;}}
 function ghIdle(){if(!gh.token)setGh('','GitHub 연결 안 됨');else if(gh.lastAt)setGh('ok','GitHub 업로드됨 · '+hm(gh.lastAt));else setGh('',gh.auto?'GitHub 자동 업로드 켜짐':'GitHub 수동 업로드');}
-function ghSchedule(){if(!gh.token||!gh.auto)return;ghPending=true;clearTimeout(ghT);setGh('wait','잠시 뒤 GitHub에 올립니다');ghT=setTimeout(function(){ghUpload(false);},8000);}
+var ghWarned=false;
+function ghSchedule(){
+  if(!gh.token){
+    if(!ghWarned){ghWarned=true;setTimeout(function(){toast('이 PC는 GitHub 설정이 없어 수정이 이 브라우저에만 저장됩니다 · [파일 ▾ → GitHub 자동 업로드 설정]');},400);}
+    return;
+  }
+  if(!gh.auto)return;ghPending=true;clearTimeout(ghT);setGh('wait','잠시 뒤 GitHub에 올립니다');ghT=setTimeout(function(){ghUpload(false);},8000);}
 function buildHTML(){
   var json=JSON.stringify(data).replace(/</g,'\\u003c'), t=totals(data.root);
   ORG_VER='v'+(parseInt(ORG_VER.slice(1),10)+1);
@@ -741,6 +747,7 @@ function buildHTML(){
     .replace(/var ORG_VER='v\d+';/,"var ORG_VER='"+ORG_VER+"';");
 }
 function b64(str){var bytes=new TextEncoder().encode(str),bin='';for(var i=0;i<bytes.length;i+=0x8000)bin+=String.fromCharCode.apply(null,bytes.subarray(i,i+0x8000));return btoa(bin);}
+function verNum(v){return parseInt(String(v||'v0').slice(1),10)||0;}
 function ghErrText(st,j){
   if(st===401)return '토큰이 틀렸거나 만료되었습니다';
   if(st===403)return '이 토큰에 저장소 쓰기 권한이 없습니다 (Contents: Read and write 필요)';
@@ -754,12 +761,20 @@ function ghUpload(manual){
   if(!gh.token){if(manual)openGh();return Promise.resolve(false);}
   if(ghBusy){ghAgain=true;return Promise.resolve(false);}
   ghBusy=true;ghPending=false;setGh('busy','GitHub에 올리는 중…');
-  var fp='/contents/'+gh.path.split('/').map(encodeURIComponent).join('/'),sha=null;
+  var fp='/contents/'+gh.path.split('/').map(encodeURIComponent).join('/'),sha=null,remoteVer='';
   return ghApi(fp+'?ref='+encodeURIComponent(gh.branch)+'&_='+Date.now()).then(function(r){
-    if(r.status===200)return r.json().then(function(j){sha=j.sha;});
+    if(r.status===200)return r.json().then(function(j){
+      sha=j.sha;
+      try{ remoteVer=(/var ORG_VER='(v\d+)'/.exec(atob(String(j.content||'').replace(/\s/g,'')).slice(0,60000))||[])[1]||''; }catch(e){}
+    });
     if(r.status===404)return null;
     return r.json().catch(function(){return null;}).then(function(j){throw new Error(ghErrText(r.status,j));});
   }).then(function(){
+    /* 다른 PC 가 더 새 자료를 올려 두었으면 덮어쓰지 않습니다 */
+    if(remoteVer&&verNum(remoteVer)>verNum(ORG_VER)){
+      var e=new Error('다른 PC에서 올린 새 자료('+remoteVer+')가 있어 덮어쓰지 않았습니다. 먼저 [지금 업데이트]로 받아 주세요');
+      e.conflict=true;throw e;
+    }
     var body={message:'조직도 '+(manual?'업로드':'자동 업로드')+' · '+hm()+' (현원 '+totals(data.root).cur+'명)',content:b64(buildHTML()),branch:gh.branch};
     if(sha)body.sha=sha;
     return ghApi(fp,{method:'PUT',body:JSON.stringify(body)});
@@ -771,7 +786,11 @@ function ghUpload(manual){
       if(manual)toast('GitHub에 올렸습니다. 1~2분 뒤 '+pagesUrl()+' 에 반영됩니다');
       return true;
     });
-  }).catch(function(e){ghPending=true;setGh('err','GitHub 업로드 실패: '+(e.message||e));if(manual)toast('GitHub 업로드 실패: '+(e.message||e));return false;})
+  }).catch(function(e){
+    ghPending=true;setGh('err',(e.conflict?'':'GitHub 업로드 실패: ')+(e.message||e));
+    if(e.conflict){updInfo={ver:'',cur:null,q:null,conflict:true};updPaint();toast(e.message);}
+    else if(manual)toast('GitHub 업로드 실패: '+(e.message||e));
+    return false;})
   .then(function(ok){ghBusy=false;if(ghAgain){ghAgain=false;ghSchedule();}return ok;});
 }
 function openGh(){
@@ -1366,7 +1385,8 @@ function updPaint(){
     '<div class="u-ft"><button type="button" class="u-later">나중에</button><button type="button" class="u-go">지금 업데이트</button></div>');
   if(!updInfo||updBusy||Date.now()<updLater){n.style.display='none';return;}
   var now=totals(data.root), rows=[];
-  rows.push(['조직도','HUB 조직도가 바뀌어 새 자료가 올라왔습니다 ('+ORG_VER+' → '+updInfo.ver+')']);
+  if(updInfo.conflict) rows.push(['주의','다른 PC에서 먼저 올린 자료가 있어, 이 PC 수정은 아직 올리지 못했습니다']);
+  rows.push(['조직도', updInfo.ver ? ('새 자료가 올라왔습니다 ('+ORG_VER+' → '+updInfo.ver+')') : '다른 PC의 새 자료를 받아야 합니다']);
   if(updInfo.cur!==null&&updInfo.cur!==now.cur) rows.push(['현원','현원 '+now.cur+'명 → '+updInfo.cur+'명']);
   if(updInfo.q!==null&&updInfo.q!==now.q) rows.push(['정원','정원 '+now.q+'명 → '+updInfo.q+'명']);
   if(updInfo.cur===now.cur&&updInfo.q===now.q) rows.push(['내용','인원 수는 그대로이고 이름·직책·조직이 바뀌었습니다']);
@@ -1650,6 +1670,10 @@ function bind(){
     if(mod&&k==='f'){e.preventDefault();$('#q').focus();$('#q').select();return;}
     if(mod&&k==='s'){e.preventDefault();persist();toast('이 브라우저에 저장했습니다 (수정할 때마다 자동 저장됩니다)');return;}
     if(mod&&k==='p'){e.preventDefault();window.print();return;}
+    if(k==='escape'&&e.target.id!=='q'){
+      if($('#modal').classList.contains('open')){closeModal();if(typing)e.target.blur();return;}
+      if(typing){e.target.blur();return;}
+    }
     if(typing)return;
     if(mod&&k==='z'){e.preventDefault();if(e.shiftKey)redo();else undo();}
     else if(mod&&k==='y'){e.preventDefault();redo();}
@@ -1669,6 +1693,7 @@ function bind(){
     else if(t.closest('#updNoteV1104 .u-later')){e.preventDefault();updLater=Date.now()+600000;updPaint();}
   },true);
   document.addEventListener('visibilitychange',function(){if(!document.hidden)updCheck();});
+  window.addEventListener('focus',function(){updCheck();});
   setTimeout(function(){updCheck(true);},20000);
   setInterval(function(){updCheck();},UPD_MS);
 }
