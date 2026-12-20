@@ -4,6 +4,8 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <meta name="color-scheme" content="light">
+<meta name="org-count" content="100/107">
+<script>var ORG_VER='v2';</script>
 <title>동방파스텍 전사 조직도</title>
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
@@ -28,8 +30,8 @@ button{cursor:pointer}
 /* ---------- 상단 ---------- */
 .top{display:flex;align-items:center;gap:18px;padding:12px 24px;background:#fff;border-bottom:1px solid var(--line);flex-wrap:wrap}
 .brand{display:flex;align-items:center;gap:14px;min-width:0}
-.brand img{height:30px;display:block}
-.brand .bar{width:1px;height:30px;background:var(--line-2)}
+.brand img{height:39px;display:block}
+.brand .bar{width:1px;height:39px;background:var(--line-2)}
 .brand h1{margin:0;font-size:19px;font-weight:800;letter-spacing:-.03em}
 .brand p{margin:3px 0 0;font-size:12px;color:var(--ink-3);display:flex;align-items:center;gap:6px}
 .brand p input{background:#fff;color:var(--ink);border:1px solid var(--line-2);border-radius:6px;display:none;height:24px;padding:0 6px;font-size:12px}
@@ -265,8 +267,9 @@ table.t td.n,table.t th.n{text-align:right;font-variant-numeric:tabular-nums}
 .issues small{color:var(--ink-3);margin-left:auto;white-space:nowrap}
 
 .pngfont,.pngfont *{font-family:DbfNum,"Malgun Gothic","맑은 고딕","Apple SD Gothic Neo",sans-serif!important}
-#ghStatus{display:inline-flex;align-items:center;gap:6px;height:26px;padding:0 10px;border-radius:999px;border:1px solid var(--line);background:#fff;font-size:12px;color:var(--ink-3);max-width:340px;overflow:hidden;white-space:nowrap;text-overflow:ellipsis}
+#ghStatus{display:none;align-items:center;gap:6px;height:26px;padding:0 10px;border-radius:999px;border:1px solid var(--line);background:#fff;font-size:12px;color:var(--ink-3);max-width:340px;overflow:hidden;white-space:nowrap;text-overflow:ellipsis}
 #ghStatus i{flex:none;width:7px;height:7px;border-radius:50%;background:var(--ink-4)}
+#ghStatus.busy,#ghStatus.wait,#ghStatus.err{display:inline-flex}
 #ghStatus.ok{color:#12704d}#ghStatus.ok i{background:#1f9d6b}
 #ghStatus.busy i,#ghStatus.wait i{background:#e08a1e}
 #ghStatus.err{color:var(--brand);border-color:#f1c4ca}#ghStatus.err i{background:var(--brand)}
@@ -288,9 +291,41 @@ table.t td.n,table.t th.n{text-align:right;font-variant-numeric:tabular-nums}
 .fatal p{margin:8px 0 0;color:var(--ink-2)}
 .fatal code{background:var(--soft);padding:1px 5px;border-radius:4px;font-size:12.5px}
 .fatal-hint{font-size:13px;color:var(--ink-3)!important}
-.logo-text{font-size:17px;font-weight:800;color:var(--brand);white-space:nowrap}
+.logo-text{font-size:22px;font-weight:800;color:var(--brand);white-space:nowrap}
 #toast{position:fixed;left:50%;bottom:28px;transform:translate(-50%,20px);background:var(--ink);color:#fff;padding:10px 16px;border-radius:9px;font-size:13px;opacity:0;pointer-events:none;transition:.2s;z-index:60;box-shadow:0 10px 30px rgba(0,0,0,.2)}
 #toast.show{opacity:1;transform:translate(-50%,0)}
+
+/* 새 자료 알림 — 매출 분석 도구와 같은 모양 */
+#updNoteV1104{position:fixed;top:14px;right:18px;z-index:2147483000;display:none;flex-direction:column;width:min(440px,calc(100vw - 32px));
+  background:#fff;color:#0f172a;border:1px solid #e2e8f0;border-radius:14px;box-shadow:0 18px 44px rgba(15,23,42,.22);overflow:hidden;
+  font-size:13px;animation:updInV1105 .22s ease-out}
+@keyframes updInV1105{from{opacity:0;transform:translateY(-8px)}to{opacity:1;transform:none}}
+#updNoteV1104 .u-hd{display:flex;align-items:center;gap:10px;padding:13px 14px 11px;border-bottom:1px solid #f1f5f9}
+#updNoteV1104 .u-ic{width:32px;height:32px;border-radius:50%;background:#eff6ff;color:#2563eb;display:flex;align-items:center;justify-content:center;font-size:16px;flex:0 0 auto}
+#updNoteV1104 .u-ti{font-weight:900;font-size:14px;line-height:1.3}
+#updNoteV1104 .u-st{font-size:11.5px;color:#64748b;margin-top:2px}
+#updNoteV1104 .u-x{margin-left:auto;border:0;background:transparent;color:#94a3b8;font-size:18px;cursor:pointer;padding:2px 6px;border-radius:6px}
+#updNoteV1104 .u-x:hover{background:#f1f5f9;color:#475569}
+#updNoteV1104 .u-list{max-height:260px;overflow:auto;padding:4px 0}
+#updNoteV1104 .u-row{display:grid;grid-template-columns:auto 1fr;gap:3px 10px;padding:8px 14px;border-bottom:1px dashed #f1f5f9}
+#updNoteV1104 .u-row:last-child{border-bottom:0}
+#updNoteV1104 .u-cat{grid-row:1/3;align-self:start;font-size:11px;font-weight:800;color:#1d4ed8;background:#eff6ff;border:1px solid #dbeafe;border-radius:999px;padding:2px 8px;white-space:nowrap}
+#updNoteV1104 .u-cat.org{color:#14532d;background:#f0fdf4;border-color:#bbf7d0}
+#updNoteV1104 .u-d{font-weight:700;color:#1e293b;line-height:1.4;word-break:keep-all}
+#updNoteV1104 .u-m{font-size:11px;color:#94a3b8}
+#updNoteV1104 .u-warn{margin:0 14px 8px;padding:7px 10px;border-radius:8px;background:#fef2f2;color:#b91c1c;font-size:12px;font-weight:700;display:none}
+#updNoteV1104 .u-ft{display:flex;gap:8px;justify-content:flex-end;padding:10px 14px;background:#f8fafc;border-top:1px solid #f1f5f9}
+#updNoteV1104 .u-ft button{border-radius:8px;padding:7px 14px;font-weight:800;font-size:13px;cursor:pointer}
+#updNoteV1104 .u-go{background:#2563eb;color:#fff;border:1px solid #2563eb}
+#updNoteV1104 .u-go:hover{background:#1d4ed8}
+#updNoteV1104 .u-later{background:#fff;color:#475569;border:1px solid #cbd5e1}
+#updWaitV1104{position:fixed;inset:0;z-index:2147483001;display:none;align-items:center;justify-content:center;background:rgba(15,23,42,.45)}
+#updWaitV1104 .u-box{background:#fff;border-radius:16px;padding:26px 34px;min-width:320px;text-align:center;box-shadow:0 20px 50px rgba(0,0,0,.3)}
+#updWaitV1104 .u-t{font-size:17px;font-weight:900;color:#0f172a;margin-bottom:6px}
+#updWaitV1104 .u-s{font-size:13px;color:#475569;min-height:18px}
+#updWaitV1104 .u-bar{margin-top:14px;height:8px;border-radius:6px;background:#e2e8f0;overflow:hidden}
+#updWaitV1104 .u-bar>span{display:block;height:100%;width:30%;background:linear-gradient(90deg,#2563eb,#60a5fa);animation:updV1104 1.1s linear infinite}
+@keyframes updV1104{0%{margin-left:-30%}100%{margin-left:100%}}
 
 @media (max-width:1100px){.kpis{display:none}.search input{width:170px}}
 
@@ -356,8 +391,7 @@ table.t td.n,table.t th.n{text-align:right;font-variant-numeric:tabular-nums}
   <span class="vsep"></span>
   <button class="btn sm editonly" id="btnUndo" type="button" title="되돌리기 (Ctrl+Z)" disabled>↶ 되돌리기</button>
   <button class="btn sm editonly" id="btnRedo" type="button" title="다시 실행 (Ctrl+Y)" disabled>↷ 다시 실행</button>
-  <span id="status"></span>
-  <button id="ghStatus" type="button" title="GitHub 자동 업로드 설정"><i></i><span>GitHub 연결 안 됨</span></button>
+  <button id="ghStatus" type="button" title="GitHub 자동 업로드 설정"><i></i><span></span></button>
 </nav>
 <div class="edithint">
   <b>편집 중</b>
@@ -555,7 +589,6 @@ table.t td.n,table.t th.n{text-align:right;font-variant-numeric:tabular-nums}
    - 수정 내용은 이 브라우저(localStorage)에 자동 저장됩니다.
    - [파일 > 현재 내용으로 HTML 파일 저장]을 누르면 수정본이 들어간 새 HTML이 만들어집니다.
    ========================================================= */
-var ORG_VER='v1';
 var PRISTINE = '<!doctype html>\n' + document.documentElement.outerHTML;
 /* 화면이 비어 버리지 않도록: 문제가 생기면 이유를 화면에 보여 줍니다 */
 function showFatal(title,detail){
@@ -609,7 +642,7 @@ function persist(){
 }
 function saveUI(){try{localStorage.setItem(UI_KEY,JSON.stringify(ui));}catch(e){}}
 function updateStatus(){
-  var el=$('#status');
+  var el=$('#status'); if(!el)return;
   if(!savedAt){el.textContent='HUB 기준 원본 · 수정 없음';return;}
   var d=new Date(savedAt);
   el.textContent='자동 저장됨 · '+(d.getMonth()+1)+'/'+d.getDate()+' '+String(d.getHours()).padStart(2,'0')+':'+String(d.getMinutes()).padStart(2,'0');
@@ -639,7 +672,14 @@ function pagesUrl(){var p=(gh.repo||'').split('/');return p.length===2?'https://
 function setGh(k,msg){ghLast={k:k,msg:msg};var b=$('#ghStatus');if(b){b.className=k;$('span',b).textContent=msg;b.title=msg;}var m=$('#ghMsg');if(m){m.className='ghmsg '+k;m.textContent=msg;}}
 function ghIdle(){if(!gh.token)setGh('','GitHub 연결 안 됨');else if(gh.lastAt)setGh('ok','GitHub 업로드됨 · '+hm(gh.lastAt));else setGh('',gh.auto?'GitHub 자동 업로드 켜짐':'GitHub 수동 업로드');}
 function ghSchedule(){if(!gh.token||!gh.auto)return;ghPending=true;clearTimeout(ghT);setGh('wait','잠시 뒤 GitHub에 올립니다');ghT=setTimeout(function(){ghUpload(false);},8000);}
-function buildHTML(){var json=JSON.stringify(data).replace(/</g,'\\u003c');return PRISTINE.replace(/(<script type="application\/json" id="seed">)[\s\S]*?(<\/script>)/,function(m,a,b){return a+json+b;});}
+function buildHTML(){
+  var json=JSON.stringify(data).replace(/</g,'\\u003c'), t=totals(data.root);
+  ORG_VER='v'+(parseInt(ORG_VER.slice(1),10)+1);
+  return PRISTINE
+    .replace(/(<script type="application\/json" id="seed">)[\s\S]*?(<\/script>)/,function(m,a,b){return a+json+b;})
+    .replace(/<meta name="org-count" content="[^"]*">/,'<meta name="org-count" content="'+t.cur+'/'+t.q+'">')
+    .replace(/var ORG_VER='v\d+';/,"var ORG_VER='"+ORG_VER+"';");
+}
 function b64(str){var bytes=new TextEncoder().encode(str),bin='';for(var i=0;i<bytes.length;i+=0x8000)bin+=String.fromCharCode.apply(null,bytes.subarray(i,i+0x8000));return btoa(bin);}
 function ghErrText(st,j){
   if(st===401)return '토큰이 틀렸거나 만료되었습니다';
@@ -1067,6 +1107,56 @@ function openStats(){
 }
 function closeModal(){$('#modal').classList.remove('open');}
 
+/* ---------- 새 자료 알림 ----------
+   HUB 조직도 자동 반영(예약 작업)으로 GitHub 의 조직도가 새로 올라오면,
+   열려 있는 화면 위쪽에 «새 조직도 자료가 있습니다» 알림을 띄웁니다. 매출 분석 도구와 같은 모양입니다. */
+var UPD_MS=180000, updLater=0, updBusy=false, updInfo=null, updLast=0;
+function updEl(id,html){var n=document.getElementById(id);if(!n){n=document.createElement('div');n.id=id;n.innerHTML=html;document.body.appendChild(n);}return n;}
+function updCheck(force){
+  if(!/^https?:$/.test(location.protocol)||updBusy)return;
+  if(!force&&(document.hidden||Date.now()-updLast<UPD_MS-2000))return;
+  updLast=Date.now();
+  fetch(location.pathname+'?_='+Date.now(),{headers:{Range:'bytes=0-40000'},cache:'no-store'})
+    .then(function(r){return r.text();})
+    .then(function(t){
+      var v=(/var ORG_VER='(v\d+)'/.exec(t)||[])[1];
+      if(!v||v===ORG_VER)return;
+      var c=/name="org-count" content="(\d+)\/(\d+)"/.exec(t);
+      updInfo={ver:v,cur:c?+c[1]:null,q:c?+c[2]:null};
+      updPaint();
+    })['catch'](function(){});
+}
+function updPaint(){
+  var n=updEl('updNoteV1104','<div class="u-hd"><div class="u-ic">🔔</div><div><div class="u-ti"></div><div class="u-st"></div></div><button type="button" class="u-x u-later" title="나중에">✕</button></div>'+
+    '<div class="u-list"></div><div class="u-warn"></div>'+
+    '<div class="u-ft"><button type="button" class="u-later">나중에</button><button type="button" class="u-go">지금 업데이트</button></div>');
+  if(!updInfo||updBusy||Date.now()<updLater){n.style.display='none';return;}
+  var now=totals(data.root), rows=[];
+  rows.push(['조직도','HUB 조직도가 바뀌어 새 자료가 올라왔습니다 ('+ORG_VER+' → '+updInfo.ver+')']);
+  if(updInfo.cur!==null&&updInfo.cur!==now.cur) rows.push(['현원','현원 '+now.cur+'명 → '+updInfo.cur+'명']);
+  if(updInfo.q!==null&&updInfo.q!==now.q) rows.push(['정원','정원 '+now.q+'명 → '+updInfo.q+'명']);
+  if(updInfo.cur===now.cur&&updInfo.q===now.q) rows.push(['내용','인원 수는 그대로이고 이름·직책·조직이 바뀌었습니다']);
+  n.querySelector('.u-ti').textContent='새 조직도 자료가 있습니다';
+  n.querySelector('.u-st').textContent='업데이트하면 이 화면에 반영됩니다';
+  n.querySelector('.u-list').innerHTML=rows.map(function(r){
+    return '<div class="u-row"><span class="u-cat org">'+esc(r[0])+'</span><div class="u-d">'+esc(r[1])+'</div></div>';
+  }).join('');
+  var w=n.querySelector('.u-warn');
+  if(savedAt){w.textContent='이 브라우저에서 고친 내용(색·배치·메모 제외한 수정)은 새 자료로 바뀝니다. 남겨 두려면 먼저 [파일 ▾ → 백업 파일 내보내기] 하세요.';w.style.display='block';}
+  else w.style.display='none';
+  n.style.display='flex';
+}
+function updNow(){
+  if(updBusy)return;
+  updBusy=true;updPaint();
+  var w=updEl('updWaitV1104','<div class="u-box"><div class="u-t">최신 자료로 업데이트 중입니다</div><div class="u-s"></div><div class="u-bar"><span></span></div></div>');
+  w.querySelector('.u-s').textContent='HUB 조직도 새 자료를 받는 중…';
+  w.style.display='flex';
+  if(ghPending&&gh.token&&gh.auto){try{ghUpload(false);}catch(e){}}
+  setTimeout(function(){location.reload();},600);
+}
+
+
 /* ---------- HUB 조직도 가져오기 ----------
    hub.dbang.co.kr/org-chart 화면의 조직·구성원을 그대로 읽어 조직도에 반영합니다.
    색·메모·배치·보좌조직 설정은 그대로 두고 이름·직급·직책·소속·정원만 바꿉니다. */
@@ -1329,6 +1419,14 @@ function bind(){
   window.addEventListener('beforeprint',function(){before=ui.scale;var t=$('#tree');ui.scale=Math.min(1,1500/t.offsetWidth,960/t.offsetHeight);layoutStage();});
   window.addEventListener('afterprint',function(){if(before!==null){ui.scale=before;before=null;layoutStage();}});
   window.addEventListener('resize',function(){layoutStage();});
+  document.addEventListener('click',function(e){
+    var t=e.target;if(!t||!t.closest)return;
+    if(t.closest('#updNoteV1104 .u-go')){e.preventDefault();updNow();}
+    else if(t.closest('#updNoteV1104 .u-later')){e.preventDefault();updLater=Date.now()+600000;updPaint();}
+  },true);
+  document.addEventListener('visibilitychange',function(){if(!document.hidden)updCheck();});
+  setTimeout(function(){updCheck(true);},20000);
+  setInterval(function(){updCheck();},UPD_MS);
 }
 
 /* ---------- 시작 ---------- */

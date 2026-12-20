@@ -35,5 +35,6 @@ data.asOf = now.toISOString().slice(0, 10);
 var json = JSON.stringify(data).replace(/</g, '\\u003c');
 html = html.replace(re, function (all, a, b, c) { return a + json + c; });
 html = html.replace(/var ORG_VER='v(\d+)';/, function (all, n) { return "var ORG_VER='v" + (+n + 1) + "';"; });
+html = html.replace(/<meta name="org-count" content="[^"]*">/, '<meta name="org-count" content="' + cnt.cur + '/' + cnt.q + '">');
 fs.writeFileSync(FILE, html);
 console.log('WROTE ' + FILE + ' · ' + (/var ORG_VER='(v\d+)'/.exec(html) || [])[1] + ' · 기준일 ' + data.asOf);
