@@ -5,7 +5,7 @@
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <meta name="color-scheme" content="light">
 <meta name="org-count" content="100/107">
-<script>var ORG_VER='v9';</script>
+<script>var ORG_VER='v10';</script>
 <title>동방파스텍 전사 조직도</title>
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
@@ -407,7 +407,7 @@ body.work #viewport{background-image:radial-gradient(#ded3f3 1px,transparent 1px
 .hire-table tr:hover{background:var(--soft)}
 .hire-table th,.hire-table td{padding:9px 10px!important}
 .hire-table th:nth-child(1){min-width:80px}
-.hire-table th:nth-child(4){min-width:105px}
+.hire-table th:nth-child(4){min-width:210px}
 .hire-table th:nth-child(5){min-width:100px}
 .hire-date-cell{white-space:nowrap;font-variant-numeric:tabular-nums}
 .hire-org{font-size:11px;line-height:1.6;color:var(--ink-3)}
@@ -907,10 +907,21 @@ function nodeHTML(u,inh){
   if(row.length)h+='<div class="row">'+row.map(function(c){return nodeHTML(c,color);}).join('')+'</div>';
   return h+'</div>';
 }
+function staffTenureYearsDays(d,asOf){
+  if(!/^\d{4}-\d{2}-\d{2}$/.test(d||'')||!/^\d{4}-\d{2}-\d{2}$/.test(asOf||''))return '';
+  if(d>asOf)return '입사 예정';
+  var a=asOf.split('-').map(Number),b=d.split('-').map(Number),years=a[0]-b[0];
+  var now=Date.UTC(a[0],a[1]-1,a[2]);
+  function anniversary(y){return Date.UTC(y,b[1]-1,Math.min(b[2],new Date(Date.UTC(y,b[1],0)).getUTCDate()));}
+  var base=anniversary(b[0]+years);
+  if(base>now){years--;base=anniversary(b[0]+years);}
+  var days=Math.round((now-base)/86400000);
+  return String(years).padStart(2,'0')+'년 '+String(days).padStart(2,'0')+'일';
+}
 function hireDateHTML(m){
   if(!ui.hireDates)return '';
-  var d=HIRE_DATES[String(m.hubId)]||m.hireDate||'';
-  return '<small class="hire-date">입사 '+esc(d||'미등록')+'</small>';
+  var d=staffHireDate(m),tenure=d?staffTenureYearsDays(d,today()):'';
+  return '<small class="hire-date">입사 '+esc(d||'미등록')+(tenure?' ('+esc(tenure)+')':'')+'</small>';
 }
 function cardHTML(u,color,nkids,collapsed){
   var lv=LEVEL[u.type]||'line', t=totals(u);
@@ -1285,7 +1296,7 @@ function renderHireRoster(){
     return (sort==='longest'?a.date.localeCompare(b.date):b.date.localeCompare(a.date))||a.name.localeCompare(b.name,'ko');
   });
   $('#hireCount').textContent=visible.length+'명 / 전체 '+rows.length+'명';
-  $('#hireRows').innerHTML=visible.length?visible.map(function(r){return '<tr><td><button class="hire-name" type="button" data-goto="'+r.unitId+'">'+esc(r.name||'(이름 없음)')+'</button></td><td>'+esc(r.rank||'-')+'</td><td class="hire-org">'+esc(r.organization)+'</td><td class="hire-date-cell">'+(r.date?esc(r.date):'<span class="hire-unknown">미등록</span>')+'</td><td>'+esc(r.band==='future'?'입사 예정':staffTenureLabel(r.months))+'</td></tr>';}).join(''):'<tr><td colspan="5" class="hire-empty">조건에 맞는 직원이 없습니다.</td></tr>';
+  $('#hireRows').innerHTML=visible.length?visible.map(function(r){return '<tr><td><button class="hire-name" type="button" data-goto="'+r.unitId+'">'+esc(r.name||'(이름 없음)')+'</button></td><td>'+esc(r.rank||'-')+'</td><td class="hire-org">'+esc(r.organization)+'</td><td class="hire-date-cell">'+(r.date?esc(r.date)+' ('+esc(staffTenureYearsDays(r.date,today()))+')':'<span class="hire-unknown">미등록</span>')+'</td><td>'+esc(r.band==='future'?'입사 예정':staffTenureLabel(r.months))+'</td></tr>';}).join(''):'<tr><td colspan="5" class="hire-empty">조건에 맞는 직원이 없습니다.</td></tr>';
   $$('[data-hire-year]',$('#mpanel')).forEach(function(b){b.setAttribute('aria-pressed',String(b.dataset.hireYear===year));});
   $$('[data-hire-band]',$('#mpanel')).forEach(function(b){b.setAttribute('aria-pressed',String(b.dataset.hireBand===band));});
 }
