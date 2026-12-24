@@ -5,7 +5,7 @@
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <meta name="color-scheme" content="light">
 <meta name="org-count" content="100/107">
-<script>var ORG_VER='v10';</script>
+<script>var ORG_VER='v11';</script>
 <title>동방파스텍 전사 조직도</title>
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
@@ -131,6 +131,8 @@ body.edit #viewport{background-image:radial-gradient(#d3d9df 1px,transparent 1px
 .lv-exec .hire-date{color:#cfd6dc}
 .c-lead:has(.hire-date),.mem li:has(.hire-date){align-items:flex-start}
 .plist .hire-date{font-size:11px}
+.mem li>.hire-date,.c-lead>.hire-date{flex-basis:100%;order:9;margin-top:-1px}
+.c-lead:has(.hire-date),.mem li:has(.hire-date){align-items:baseline;row-gap:0}
 
 /* 본부·센터·실 */
 .card.lv-div{border-color:var(--c);box-shadow:0 2px 6px color-mix(in srgb,var(--c) 18%,transparent)}
@@ -936,9 +938,9 @@ function cardHTML(u,color,nkids,collapsed){
   var mem='';
   if(showMem&&(others.length||vac>0||out.length)){
     mem='<ul class="mem">'+others.map(function(m){
-      return '<li class="'+(m.workFrom?'wk':'')+'" data-mid="'+m.id+'"'+dragM+'><span class="n">'+esc(m.name||'(이름 없음)')+hireDateHTML(m)+'</span><span class="r">'+esc(m.rank)+'</span>'+(m.duty&&!m.workFrom?'<span class="d">'+esc(m.duty)+'</span>':'')+(m.concurrent?'<em class="tag">겸직</em>':'')+(m.workFrom?'<em class="tag work">파견 ← '+esc(UNAME[m.workFrom]||'')+'</em>':'')+'</li>';
+      return '<li class="'+(m.workFrom?'wk':'')+'" data-mid="'+m.id+'"'+dragM+'><span class="n">'+esc(m.name||'(이름 없음)')+'</span><span class="r">'+esc(m.rank)+'</span>'+(m.duty&&!m.workFrom?'<span class="d">'+esc(m.duty)+'</span>':'')+(m.concurrent?'<em class="tag">겸직</em>':'')+(m.workFrom?'<em class="tag work">파견 ← '+esc(UNAME[m.workFrom]||'')+'</em>':'')+hireDateHTML(m)+'</li>';
     }).join('')+out.map(function(x){
-      return '<li class="ghost" title="업무상 파견 나감'+(x.m.workAt?' · '+esc(x.m.workAt):'')+'"><span class="n">'+esc(x.m.name||'')+hireDateHTML(x.m)+'</span><span class="r">'+esc(x.m.rank)+'</span><span class="d">→ '+esc(x.to.name)+'</span></li>';
+      return '<li class="ghost" title="업무상 파견 나감'+(x.m.workAt?' · '+esc(x.m.workAt):'')+'"><span class="n">'+esc(x.m.name||'')+'</span><span class="r">'+esc(x.m.rank)+'</span><span class="d">→ '+esc(x.to.name)+'</span>'+hireDateHTML(x.m)+'</li>';
     }).join('')+(vac>0?'<li class="vac">공석 '+vac+'</li>':'')+'</ul>';
   }
   var fold=nkids?'<button class="fold" type="button" data-fold="'+u.id+'" title="'+(collapsed?'하위 조직 펼치기':'하위 조직 접기')+'">'+(collapsed?'+'+descCount(u):'−')+'</button>':'';
@@ -954,7 +956,7 @@ function cardHTML(u,color,nkids,collapsed){
   } else cnt='<span class="cnt" title="현원 '+t.cur+'명 (정원 미입력)">'+t.cur+'명</span>';
   if(inn.length||out.length) cnt+='<em class="tag work" title="업무상 파견 — 들어온 사람 '+inn.length+'명, 나간 사람 '+out.length+'명">파견 '+(inn.length?'+'+inn.length:'')+(inn.length&&out.length?' ':'')+(out.length?'−'+out.length:'')+'</em>';
   var leadH='';
-  if(lead) leadH='<div class="c-lead" data-mid="'+lead.id+'"'+dragM+'><b>'+esc(lead.name||'(이름 없음)')+hireDateHTML(lead)+'</b><span>'+esc(leadSub(u,lead))+'</span>'+(lead.concurrent?'<em class="tag">겸직</em>':'')+(lead.workFrom?'<em class="tag work">파견 ← '+esc(UNAME[lead.workFrom]||'')+'</em>':'')+'</div>';
+  if(lead) leadH='<div class="c-lead" data-mid="'+lead.id+'"'+dragM+'><b>'+esc(lead.name||'(이름 없음)')+'</b><span>'+esc(leadSub(u,lead))+'</span>'+(lead.concurrent?'<em class="tag">겸직</em>':'')+(lead.workFrom?'<em class="tag work">파견 ← '+esc(UNAME[lead.workFrom]||'')+'</em>':'')+hireDateHTML(lead)+'</div>';
   else if(u.type!=='부문') leadH='<div class="c-lead"><span class="vacant">'+(LEAD_LABEL[u.type]||'책임자')+' 공석</span></div>';
   return '<div class="'+cls+'"'+attrs+'><div class="c-top"><span class="c-name">'+esc(u.name)+'</span>'+cnt+'</div>'+leadH+mem+fold+'</div>';
 }
