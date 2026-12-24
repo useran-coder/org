@@ -5,7 +5,7 @@
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <meta name="color-scheme" content="light">
 <meta name="org-count" content="100/107">
-<script>var ORG_VER='v8';</script>
+<script>var ORG_VER='v9';</script>
 <title>동방파스텍 전사 조직도</title>
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
@@ -126,6 +126,11 @@ body.edit #viewport{background-image:radial-gradient(#d3d9df 1px,transparent 1px
 .c-lead span{color:var(--ink-3);font-size:12.5px}
 .vacant{color:var(--brand)!important;font-weight:700;font-size:12.5px}
 .tag{font-style:normal;font-size:10.5px;padding:1px 6px;border-radius:4px;background:var(--soft);color:var(--ink-3);border:1px solid var(--line);white-space:nowrap}
+
+.hire-date{display:block;white-space:nowrap;font-size:10px;font-weight:400;line-height:1.5;color:var(--ink-3);font-variant-numeric:tabular-nums}
+.lv-exec .hire-date{color:#cfd6dc}
+.c-lead:has(.hire-date),.mem li:has(.hire-date){align-items:flex-start}
+.plist .hire-date{font-size:11px}
 
 /* 본부·센터·실 */
 .card.lv-div{border-color:var(--c);box-shadow:0 2px 6px color-mix(in srgb,var(--c) 18%,transparent)}
@@ -374,6 +379,43 @@ body.work #viewport{background-image:radial-gradient(#ded3f3 1px,transparent 1px
   .card.sel{outline:0}
   .card.hit{box-shadow:none!important}
 }
+
+/* 입사일 · 근속 현황 */
+.stats-tabs{display:flex;gap:6px;padding:4px;background:var(--soft);border:1px solid var(--line);border-radius:10px;margin:0 0 18px}
+.stats-tabs button{border:0;border-radius:7px;background:transparent;padding:9px 16px;font-size:13px;font-weight:700;color:var(--ink-3)}
+.stats-tabs button[aria-selected=true]{background:var(--ink);color:#fff}
+.hire-note{font-size:12px;line-height:1.7;color:var(--ink-3);margin:10px 0 16px}
+.hire-kgrid .tenure-value{font-size:19px;padding-top:4px;white-space:nowrap}
+.hire-charts{grid-template-columns:1.2fr 1fr;margin:0 0 24px;align-items:start}
+.hire-charts h3 small,.hire-roster h3 small{font-size:11px;font-weight:400;color:var(--ink-3);margin-left:6px}
+.hire-year-chart{max-height:240px;overflow-y:auto;padding-right:5px}
+.hire-bar{display:grid;grid-template-columns:90px 1fr 42px;align-items:center;gap:10px;width:100%;border:0;background:transparent;padding:6px;border-radius:6px;text-align:left;font-size:12px}
+.hire-bar b{text-align:right;font-variant-numeric:tabular-nums}
+.hire-bar .pbar{width:100%}
+.hire-bar .pbar i{background:#2f6fd6}
+.hire-band-chart .pbar i{background:#159a6c}
+.hire-bar:hover{background:var(--soft)}
+.hire-bar[aria-pressed=true]{background:#e9f0fd;outline:1px solid #c9d9f6}
+.hire-filters{display:flex;gap:8px;align-items:flex-end;flex-wrap:wrap;padding:12px;background:var(--soft);border:1px solid var(--line);border-radius:10px;margin:12px 0}
+.hire-filters label{display:flex;flex-direction:column;gap:5px;font-size:11px;color:var(--ink-3);flex:1;min-width:115px}
+.hire-filters label:first-child{flex:1.5;min-width:150px}
+.hire-filters input,.hire-filters select{width:100%;height:34px;border:1px solid var(--line-2);border-radius:6px;background:#fff;color:var(--ink);font-size:12px;padding:5px 8px}
+.hire-filters button{height:34px}
+.hire-table-wrap{max-height:420px;overflow:auto;border:1px solid var(--line);border-radius:9px}
+.hire-table{min-width:660px}
+.hire-table thead{position:sticky;top:0;background:#fff;z-index:1}
+.hire-table tr:hover{background:var(--soft)}
+.hire-table th,.hire-table td{padding:9px 10px!important}
+.hire-table th:nth-child(1){min-width:80px}
+.hire-table th:nth-child(4){min-width:105px}
+.hire-table th:nth-child(5){min-width:100px}
+.hire-date-cell{white-space:nowrap;font-variant-numeric:tabular-nums}
+.hire-org{font-size:11px;line-height:1.6;color:var(--ink-3)}
+.hire-name{background:none;border:0;padding:0;color:var(--ink);font-size:12px;font-weight:700;text-align:left}
+.hire-name:hover{color:var(--brand);text-decoration:underline}
+.hire-unknown{color:var(--warn)}
+.hire-empty{text-align:center;color:var(--ink-3);padding:24px!important}
+@media(max-width:700px){.hire-charts{grid-template-columns:1fr;gap:16px}.hire-kgrid{grid-template-columns:repeat(2,1fr)}.hire-filters label{min-width:120px}.stats-tabs button{flex:1;padding:9px 8px}.hire-charts h3 small{display:block;margin:5px 0 0}}
 </style>
 </head>
 <body>
@@ -420,6 +462,7 @@ body.work #viewport{background-image:radial-gradient(#ded3f3 1px,transparent 1px
   <div class="chips" id="chips"></div>
   <span class="sp"></span>
   <label class="switch"><input type="checkbox" id="tgMembers"> 구성원 이름 표시</label>
+  <label class="switch"><input type="checkbox" id="tgHireDates" role="switch" aria-label="입사일"> 입사일</label>
   <span class="vsep"></span>
   <button class="btn sm" id="btnWork" type="button" title="업무상 파견 이동">업무이동</button>
   <button class="btn sm editonly" id="btnUndo" type="button" title="되돌리기 (Ctrl+Z)" disabled>↶ 되돌리기</button>
@@ -468,6 +511,7 @@ body.work #viewport{background-image:radial-gradient(#ded3f3 1px,transparent 1px
 <datalist id="dlDuty"><option>본부장</option><option>센터장</option><option>실장</option><option>팀장</option><option>파트장</option><option>라인장</option><option>팀원</option><option>파트원</option></datalist>
 
 <script type="application/json" id="seed">{"version":3,"company":"주식회사 동방파스텍","title":"전사 조직도","source":"DBPastec HUB 조직도 기준","asOf":"2026-12-20","root":{"id":"u49","name":"회장","type":"임원","quota":1,"members":[{"id":"m101","name":"지춘남","rank":"회장","duty":"","lead":true,"hubId":"10"}],"children":[{"id":"u48","name":"전무","type":"임원","quota":0,"members":[{"id":"m100","name":"지대한","rank":"전무","duty":"SCM센터장 겸직","lead":true,"concurrent":true,"hubId":"12"}],"children":[{"id":"u47","name":"윤리감사실","type":"실","staff":true,"color":"#5b6770","quota":1,"members":[{"id":"m99","name":"홍춘순","rank":"사장","duty":"실장","lead":true,"hubId":"11"}],"children":[]},{"id":"u4","name":"방화문부자재본부","type":"본부","quota":1,"members":[{"id":"m7","name":"안재학","rank":"상무","duty":"본부장","lead":true,"hubId":"23"}],"children":[{"id":"u1","name":"영업팀","type":"팀","quota":1,"members":[],"children":[]},{"id":"u2","name":"기술개발팀","type":"팀","quota":3,"members":[{"id":"m1","name":"박충선","rank":"차장","duty":"팀장","lead":true,"hubId":"29"},{"id":"m2","name":"석규이","rank":"과장","duty":"","lead":false,"hubId":"113"},{"id":"m3","name":"신승환","rank":"대리","duty":"","lead":false,"hubId":"33"}],"children":[]},{"id":"u3","name":"고객관리팀","type":"팀","quota":3,"members":[{"id":"m4","name":"이보연","rank":"차장","duty":"팀장","lead":true,"hubId":"27"},{"id":"m5","name":"여주희","rank":"사원","duty":"","lead":false,"hubId":"121"},{"id":"m6","name":"박소연B","rank":"","duty":"","lead":false,"hubId":"117"}],"children":[]}],"color":"#d7263d"},{"id":"u8","name":"PD본부","type":"본부","quota":1,"members":[{"id":"m19","name":"변우용","rank":"부사장","duty":"본부장","lead":true,"hubId":"112"}],"children":[{"id":"u5","name":"공사관리팀","type":"팀","quota":7,"members":[{"id":"m8","name":"홍승환","rank":"부장","duty":"팀장","lead":true,"hubId":"40"},{"id":"m9","name":"김정남","rank":"부장","duty":"공사파트장","lead":false,"hubId":"41"},{"id":"m10","name":"홍혁표","rank":"차장","duty":"공사파트원","lead":false,"hubId":"42"},{"id":"m11","name":"노선진","rank":"대리","duty":"공무파트장","lead":false,"hubId":"45"},{"id":"m12","name":"이인호","rank":"대리","duty":"설계파트장","lead":false,"hubId":"44"},{"id":"m13","name":"안성경","rank":"주임","duty":"설계파트원","lead":false,"hubId":"46"},{"id":"m14","name":"유기련","rank":"주임","duty":"공사파트원","lead":false,"hubId":"47"}],"children":[]},{"id":"u6","name":"영업1팀","type":"팀","quota":3,"members":[{"id":"m15","name":"박준형","rank":"차장","duty":"팀장","lead":true,"hubId":"43"},{"id":"m16","name":"추현식","rank":"부사장","duty":"","lead":false,"hubId":"37"},{"id":"m17","name":"이평수","rank":"부장","duty":"","lead":false,"hubId":"56"}],"children":[]},{"id":"u7","name":"영업2팀","type":"팀","quota":1,"members":[{"id":"m18","name":"임동일","rank":"상무","duty":"팀장","lead":true,"hubId":"39"}],"children":[]}],"color":"#2f6fd6"},{"id":"u38","name":"생산본부","type":"본부","quota":1,"members":[{"id":"m83","name":"이상복","rank":"실장","duty":"본부장","lead":true,"hubId":"25"}],"children":[{"id":"u9","name":"품질관리팀","type":"팀","quota":2,"members":[{"id":"m20","name":"김솔애","rank":"대리","duty":"","lead":false,"hubId":"34"},{"id":"m21","name":"조은호","rank":"사원","duty":"","lead":false,"hubId":"36"}],"children":[]},{"id":"u24","name":"방화문부자재","type":"부문","quota":0,"members":[],"children":[{"id":"u10","name":"생산관리팀","type":"팀","quota":2,"members":[{"id":"m22","name":"김현섭","rank":"부장","duty":"팀장","lead":true,"hubId":"26"},{"id":"m23","name":"윤병서","rank":"사원","duty":"","lead":false,"hubId":"35"}],"children":[]},{"id":"u11","name":"금형개발파트","type":"파트","quota":2,"members":[{"id":"m24","name":"이희춘","rank":"고문","duty":"파트장","lead":true,"hubId":"57"},{"id":"m25","name":"임광한","rank":"부장","duty":"","lead":false,"hubId":"58"}],"children":[]},{"id":"u15","name":"생산1파트","type":"파트","quota":1,"members":[{"id":"m38","name":"임종진","rank":"부장","duty":"파트장","lead":true,"hubId":"49"}],"children":[{"id":"u12","name":"A동(Pro)라인","type":"라인","quota":4,"members":[{"id":"m26","name":"한인명","rank":"과장","duty":"라인장","lead":true,"hubId":"59"},{"id":"m27","name":"박진성","rank":"과장","duty":"","lead":false,"hubId":"91"},{"id":"m28","name":"조원진","rank":"주임","duty":"","lead":false,"hubId":"60"},{"id":"m29","name":"김종민","rank":"사원","duty":"","lead":false,"hubId":"62"},{"id":"m30","name":"앤써니","rank":"사원","duty":"","lead":false,"hubId":"61"}],"children":[]},{"id":"u13","name":"A동(후가공)라인","type":"라인","quota":5,"members":[{"id":"m31","name":"이은정","rank":"주임","duty":"라인장","lead":true,"hubId":"63"},{"id":"m32","name":"알빈","rank":"사원","duty":"","lead":false,"hubId":"64"},{"id":"m33","name":"제리","rank":"사원","duty":"","lead":false,"hubId":"67"},{"id":"m34","name":"조","rank":"사원","duty":"","lead":false,"hubId":"66"}],"children":[]},{"id":"u14","name":"탭핑라인","type":"라인","quota":3,"members":[{"id":"m35","name":"안미이","rank":"대리","duty":"라인장","lead":true,"hubId":"68"},{"id":"m36","name":"로게리오","rank":"사원","duty":"","lead":false,"hubId":"70"},{"id":"m37","name":"베라스티 길","rank":"사원","duty":"","lead":false,"hubId":"69"}],"children":[]}]},{"id":"u18","name":"생산2파트","type":"파트","quota":1,"members":[{"id":"m49","name":"정동민","rank":"부장","duty":"파트장","lead":true,"hubId":"48"}],"children":[{"id":"u16","name":"B동(상/인)라인","type":"라인","quota":6,"members":[{"id":"m39","name":"이원석","rank":"과장","duty":"라인장","lead":true,"hubId":"71"},{"id":"m40","name":"김경수","rank":"사원","duty":"","lead":false,"hubId":"79"},{"id":"m41","name":"다이","rank":"사원","duty":"","lead":false,"hubId":"75"},{"id":"m42","name":"박명임","rank":"사원","duty":"","lead":false,"hubId":"72"},{"id":"m43","name":"브라이언","rank":"사원","duty":"","lead":false,"hubId":"74"},{"id":"m44","name":"위너","rank":"사원","duty":"","lead":false,"hubId":"73"}],"children":[]},{"id":"u17","name":"조립라인","type":"라인","quota":5,"members":[{"id":"m45","name":"이경자","rank":"대리","duty":"라인장","lead":true,"hubId":"76"},{"id":"m46","name":"승연희","rank":"사원","duty":"","lead":false,"hubId":"77"},{"id":"m47","name":"신선미","rank":"사원","duty":"","lead":false,"hubId":"78"},{"id":"m48","name":"추헌욱","rank":"사원","duty":"","lead":false,"hubId":"116"}],"children":[]}]},{"id":"u20","name":"생산3파트","type":"파트","quota":5,"members":[{"id":"m56","name":"김영진","rank":"대리","duty":"파트장","lead":true,"hubId":"31"}],"children":[{"id":"u19","name":"레이저라인","type":"라인","quota":6,"members":[{"id":"m50","name":"서동연","rank":"사원","duty":"라인장","lead":true,"hubId":"80"},{"id":"m51","name":"반링","rank":"사원","duty":"","lead":false,"hubId":"83"},{"id":"m52","name":"양승조","rank":"사원","duty":"","lead":false,"hubId":"81"},{"id":"m53","name":"조윤호","rank":"사원","duty":"","lead":false,"hubId":"82"},{"id":"m54","name":"피네다 마이클","rank":"사원","duty":"","lead":false,"hubId":"84"},{"id":"m55","name":"호센","rank":"사원","duty":"","lead":false,"hubId":"65"}],"children":[]}]},{"id":"u22","name":"생산4파트","type":"파트","quota":1,"members":[{"id":"m60","name":"최동식","rank":"차장","duty":"파트장","lead":true,"hubId":"50"}],"children":[{"id":"u21","name":"프레임라인","type":"라인","quota":3,"members":[{"id":"m57","name":"다스","rank":"사원","duty":"","lead":false,"hubId":"87"},{"id":"m58","name":"수딥","rank":"사원","duty":"","lead":false,"hubId":"85"},{"id":"m59","name":"카날","rank":"사원","duty":"","lead":false,"hubId":"86"}],"children":[]}]},{"id":"u23","name":"공무파트","type":"파트","quota":1,"members":[{"id":"m61","name":"유봉희","rank":"상무","duty":"파트장","lead":true,"hubId":"24"}],"children":[]}]},{"id":"u37","name":"PD커버","type":"부문","quota":0,"members":[],"children":[{"id":"u25","name":"생산관리팀","type":"팀","quota":1,"members":[{"id":"m62","name":"현성복","rank":"","duty":"","lead":false,"hubId":"119"}],"children":[]},{"id":"u31","name":"생산1파트","type":"파트","quota":1,"members":[{"id":"m69","name":"김용훈","rank":"과장","duty":"파트장","lead":true,"hubId":"89"}],"children":[{"id":"u26","name":"1차가공라인","type":"라인","quota":2,"members":[{"id":"m63","name":"김광춘","rank":"고문","duty":"라인장","lead":true,"hubId":"90"}],"children":[]},{"id":"u27","name":"NCT라인","type":"라인","quota":1,"members":[{"id":"m64","name":"강정훈","rank":"사원","duty":"라인장","lead":true,"hubId":"52"}],"children":[]},{"id":"u28","name":"자동절곡라인","type":"라인","quota":2,"members":[{"id":"m65","name":"오재열","rank":"주임","duty":"라인장","lead":true,"hubId":"92"}],"children":[]},{"id":"u29","name":"용접라인","type":"라인","quota":2,"members":[{"id":"m66","name":"조룡수","rank":"대리","duty":"라인장","lead":true,"hubId":"94"},{"id":"m67","name":"란도","rank":"사원","duty":"","lead":false,"hubId":"95"}],"children":[]},{"id":"u30","name":"물류관리","type":"라인","quota":1,"members":[{"id":"m68","name":"한기명","rank":"주임","duty":"라인장","lead":true,"hubId":"96"}],"children":[]}]},{"id":"u35","name":"생산2파트","type":"파트","quota":1,"members":[{"id":"m81","name":"박종호","rank":"과장","duty":"파트장","lead":true,"hubId":"97"}],"children":[{"id":"u32","name":"1차가공라인","type":"라인","quota":1,"members":[{"id":"m70","name":"덕타이","rank":"사원","duty":"라인장","lead":true,"hubId":"98"}],"children":[]},{"id":"u33","name":"절곡라인","type":"라인","quota":4,"members":[{"id":"m71","name":"김종만","rank":"주임","duty":"라인장","lead":true,"hubId":"99"},{"id":"m72","name":"에반(이반)","rank":"사원","duty":"","lead":false,"hubId":"101"},{"id":"m73","name":"조금봉","rank":"사원","duty":"","lead":false,"hubId":"100"},{"id":"m74","name":"하니프","rank":"사원","duty":"","lead":false,"hubId":"115"},{"id":"m75","name":"호아이","rank":"사원","duty":"","lead":false,"hubId":"102"}],"children":[]},{"id":"u34","name":"용접라인","type":"라인","quota":5,"members":[{"id":"m76","name":"이흥묵","rank":"사원","duty":"라인장","lead":true,"hubId":"103"},{"id":"m77","name":"리델","rank":"사원","duty":"","lead":false,"hubId":"106"},{"id":"m78","name":"에릭","rank":"사원","duty":"","lead":false,"hubId":"107"},{"id":"m79","name":"제이알","rank":"사원","duty":"","lead":false,"hubId":"104"},{"id":"m80","name":"알보레도","rank":"","duty":"","lead":false,"hubId":"120"}],"children":[]}]},{"id":"u36","name":"공무파트","type":"파트","quota":null,"members":[{"id":"m82","name":"지춘식","rank":"이사","duty":"파트장","lead":true,"hubId":"88"}],"children":[]}]}],"color":"#159a6c"},{"id":"u42","name":"SCM센터","type":"센터","quota":1,"members":[{"id":"m91","name":"지대한","rank":"전무","duty":"센터장","lead":true,"hubId":"12"}],"children":[{"id":"u39","name":"구매팀","type":"팀","quota":2,"members":[{"id":"m84","name":"선주현","rank":"부장","duty":"팀장","lead":true,"hubId":"22"},{"id":"m85","name":"양윤식","rank":"주임","duty":"","lead":false,"hubId":"118"}],"children":[]},{"id":"u40","name":"전산팀","type":"팀","quota":2,"members":[{"id":"m86","name":"임이량","rank":"대리","duty":"","lead":false,"hubId":"32"}],"children":[]},{"id":"u41","name":"물류팀","type":"팀","quota":4,"members":[{"id":"m87","name":"김남용","rank":"차장","duty":"팀장","lead":true,"hubId":"28"},{"id":"m88","name":"이인화","rank":"주임","duty":"","lead":false,"hubId":"108"},{"id":"m89","name":"김동렬","rank":"사원","duty":"","lead":false,"hubId":"110"},{"id":"m90","name":"정성훈","rank":"사원","duty":"","lead":false,"hubId":"109"}],"children":[]}],"color":"#e08a1e"},{"id":"u46","name":"경영관리본부","type":"본부","quota":1,"members":[{"id":"m98","name":"홍재용","rank":"본부장","duty":"","lead":true,"hubId":"14"}],"children":[{"id":"u43","name":"재무자금팀","type":"팀","quota":3,"members":[{"id":"m92","name":"이철재","rank":"부장","duty":"팀장","lead":true,"hubId":"15"},{"id":"m93","name":"최은자","rank":"과장","duty":"","lead":false,"hubId":"17"},{"id":"m94","name":"이정인","rank":"대리","duty":"","lead":false,"hubId":"18"}],"children":[]},{"id":"u44","name":"인사팀","type":"팀","quota":1,"members":[{"id":"m95","name":"선아린","rank":"대리","duty":"팀장","lead":true,"hubId":"19"}],"children":[]},{"id":"u45","name":"총무/안전팀","type":"팀","quota":2,"members":[{"id":"m96","name":"황진모","rank":"과장","duty":"팀장","lead":true,"hubId":"16"},{"id":"m97","name":"인순희","rank":"사원","duty":"","lead":false,"hubId":"111"}],"children":[]}],"color":"#7b5cc4"}]}]}}</script>
+<script type="application/json" id="hireDates">{"source":"HUB 사내 주소록 프로필","checkedAt":"2026-12-24","byHubId":{"10":"2006-02-22","11":"2008-05-01","12":"2024-01-02","14":"2025-11-17","15":"2025-11-07","17":"2025-04-01","18":"2021-10-18","19":"2024-12-16","22":"2026-08-24","23":"2013-01-01","24":"2005-05-20","25":"2024-03-04","26":"2021-10-20","27":"2008-03-24","28":"2009-06-01","29":"2015-09-01","31":"2021-04-12","32":"2024-11-04","33":"2025-10-22","34":"2026-01-05","35":"2024-12-02","36":"2025-12-11","37":"2026-04-01","39":"2004-12-13","40":"2016-05-23","41":"2023-10-04","42":"2020-01-13","43":"2025-03-10","44":"2023-10-16","45":"2026-01-12","46":"2023-05-08","47":"2025-01-06","48":"2005-11-10","49":"2017-06-26","50":"2016-02-15","52":"2024-01-15","56":"2020-06-08","57":"2004-09-01","58":"2024-01-02","59":"2023-05-02","60":"2022-04-04","61":"2024-01-11","62":"2026-07-01","63":"2023-09-07","64":"2022-12-28","65":"2025-11-03","66":"2026-08-10","67":"2026-09-07","68":"2015-03-02","69":"2023-03-15","70":"2022-12-23","71":"2008-04-07","72":"2019-03-25","73":"2022-12-23","74":"2023-08-07","75":"2025-11-03","76":"2015-10-12","77":"2021-05-13","78":"2025-09-08","79":"2026-03-03","80":"2024-02-26","81":"2024-06-10","82":"2024-10-28","83":"2024-04-01","84":"2023-02-09","85":"2025-08-06","86":"2025-05-27","87":"2025-10-27","88":"2026-09-01","89":"2018-11-01","90":"1997-09-01","91":"2024-08-05","92":"2022-08-22","94":"2021-08-21","95":"2024-03-04","96":"2022-01-03","97":"2022-07-04","98":"2024-01-10","99":"2025-06-16","100":"2024-12-09","101":"2023-02-22","102":"2023-11-15","103":"2025-06-09","104":"2023-03-29","106":"2022-12-28","107":"2019-05-30","108":"2026-07-01","109":"2024-11-04","110":"2026-02-23","111":"2022-10-19","112":"2026-10-01","113":"2026-10-01","115":"2026-10-19","116":"2026-10-26","117":"2026-11-02","118":"2026-11-16","119":"2026-12-07","120":"2026-12-21","121":"2026-12-21"}}</script>
 <script id="hub2seed">
 /*HUB2SEED_START*/
 /* HUB 조직도(hub.dbang.co.kr/org-chart) 추출자료 → 전사 조직도 데이터 변환
@@ -520,7 +564,7 @@ body.work #viewport{background-image:radial-gradient(#ded3f3 1px,transparent 1px
         var pm=prev.byHub[hubId]||{};
         var rank=(f[2]||'').trim(), duty=(f[3]||'').trim();
         if(rank==='—')rank=''; if(duty==='공석')duty='';
-        n.members.push({ id:pm.id||('m'+hubId), name:nm, rank:rank, duty:duty, lead:f[4]==='1', hubId:hubId });
+        n.members.push({ id:pm.id||('m'+hubId), name:nm, rank:rank, duty:duty, lead:f[4]==='1', hubId:hubId, hireDate:pm.hireDate||'' });
       });
       nodes[path]=n; return n;
     }
@@ -676,7 +720,8 @@ function uid(p){return p+Date.now().toString(36)+Math.random().toString(36).slic
 function rankIdx(r){var i=RANKS.indexOf(r);return i<0?99:i;}
 
 var data=null, savedAt=null, undoStack=[], redoStack=[];
-var ui={members:false,collapsed:{},view:'all',scale:null};
+var ui={members:false,hireDates:false,collapsed:{},view:'all',scale:null};
+var HIRE_DATES=JSON.parse(document.getElementById('hireDates').textContent).byHubId;
 var editMode=false, selectedId=null, forceMem={}, search=null, hits=[], hitIdx=-1, dragInfo=null;
 var workMode=false, WORKOUT={}, UNAME={};
 
@@ -685,7 +730,7 @@ function normalize(u){
   if(!u||typeof u!=='object')return null;
   u.id=u.id||uid('u');u.name=String(u.name||'이름 없음');u.type=TYPES.indexOf(u.type)>=0?u.type:'기타';
   u.members=Array.isArray(u.members)?u.members.filter(function(m){return m&&typeof m==='object';}):[];
-  u.members.forEach(function(m){m.id=m.id||uid('m');m.name=String(m.name||'');m.rank=String(m.rank||'');m.duty=String(m.duty||'');m.lead=!!m.lead;});
+  u.members.forEach(function(m){m.id=m.id||uid('m');m.name=String(m.name||'');m.rank=String(m.rank||'');m.duty=String(m.duty||'');m.lead=!!m.lead;m.hireDate=HIRE_DATES[String(m.hubId)]||m.hireDate||'';});
   u.children=Array.isArray(u.children)?u.children.map(normalize).filter(Boolean):[];
   return u;
 }
@@ -694,6 +739,7 @@ function load(){
   if(!data){data=clone(SEED);normalize(data.root);}
   try{var u=JSON.parse(localStorage.getItem(UI_KEY)||'{}');for(var k in u) ui[k]=u[k];}catch(e){}
   if(!ui.collapsed) ui.collapsed={};
+  ui.hireDates=false; // 입사일은 페이지를 열 때마다 숨김
 }
 function persist(){
   savedAt=new Date().toISOString();
@@ -861,6 +907,11 @@ function nodeHTML(u,inh){
   if(row.length)h+='<div class="row">'+row.map(function(c){return nodeHTML(c,color);}).join('')+'</div>';
   return h+'</div>';
 }
+function hireDateHTML(m){
+  if(!ui.hireDates)return '';
+  var d=HIRE_DATES[String(m.hubId)]||m.hireDate||'';
+  return '<small class="hire-date">입사 '+esc(d||'미등록')+'</small>';
+}
 function cardHTML(u,color,nkids,collapsed){
   var lv=LEVEL[u.type]||'line', t=totals(u);
   var lead=null; u.members.forEach(function(m){if(m.lead&&!lead)lead=m;});
@@ -874,15 +925,15 @@ function cardHTML(u,color,nkids,collapsed){
   var mem='';
   if(showMem&&(others.length||vac>0||out.length)){
     mem='<ul class="mem">'+others.map(function(m){
-      return '<li class="'+(m.workFrom?'wk':'')+'" data-mid="'+m.id+'"'+dragM+'><span class="n">'+esc(m.name||'(이름 없음)')+'</span><span class="r">'+esc(m.rank)+'</span>'+(m.duty&&!m.workFrom?'<span class="d">'+esc(m.duty)+'</span>':'')+(m.concurrent?'<em class="tag">겸직</em>':'')+(m.workFrom?'<em class="tag work">파견 ← '+esc(UNAME[m.workFrom]||'')+'</em>':'')+'</li>';
+      return '<li class="'+(m.workFrom?'wk':'')+'" data-mid="'+m.id+'"'+dragM+'><span class="n">'+esc(m.name||'(이름 없음)')+hireDateHTML(m)+'</span><span class="r">'+esc(m.rank)+'</span>'+(m.duty&&!m.workFrom?'<span class="d">'+esc(m.duty)+'</span>':'')+(m.concurrent?'<em class="tag">겸직</em>':'')+(m.workFrom?'<em class="tag work">파견 ← '+esc(UNAME[m.workFrom]||'')+'</em>':'')+'</li>';
     }).join('')+out.map(function(x){
-      return '<li class="ghost" title="업무상 파견 나감'+(x.m.workAt?' · '+esc(x.m.workAt):'')+'"><span class="n">'+esc(x.m.name||'')+'</span><span class="r">'+esc(x.m.rank)+'</span><span class="d">→ '+esc(x.to.name)+'</span></li>';
+      return '<li class="ghost" title="업무상 파견 나감'+(x.m.workAt?' · '+esc(x.m.workAt):'')+'"><span class="n">'+esc(x.m.name||'')+hireDateHTML(x.m)+'</span><span class="r">'+esc(x.m.rank)+'</span><span class="d">→ '+esc(x.to.name)+'</span></li>';
     }).join('')+(vac>0?'<li class="vac">공석 '+vac+'</li>':'')+'</ul>';
   }
   var fold=nkids?'<button class="fold" type="button" data-fold="'+u.id+'" title="'+(collapsed?'하위 조직 펼치기':'하위 조직 접기')+'">'+(collapsed?'+'+descCount(u):'−')+'</button>':'';
   if(lv==='exec'){
     return '<div class="'+cls+'"'+attrs+'><div class="role">'+esc(u.name)+'</div>'+
-      (lead?'<div class="pname" data-mid="'+lead.id+'"'+dragM+'>'+esc(lead.name)+'</div>'+(lead.duty?'<div class="psub">'+esc(lead.duty)+'</div>':''):'<div class="vacant">공석</div>')+mem+fold+'</div>';
+      (lead?'<div class="pname" data-mid="'+lead.id+'"'+dragM+'>'+esc(lead.name)+hireDateHTML(lead)+'</div>'+(lead.duty?'<div class="psub">'+esc(lead.duty)+'</div>':''):'<div class="vacant">공석</div>')+mem+fold+'</div>';
   }
   var cnt;
   if(t.hasQ){
@@ -892,7 +943,7 @@ function cardHTML(u,color,nkids,collapsed){
   } else cnt='<span class="cnt" title="현원 '+t.cur+'명 (정원 미입력)">'+t.cur+'명</span>';
   if(inn.length||out.length) cnt+='<em class="tag work" title="업무상 파견 — 들어온 사람 '+inn.length+'명, 나간 사람 '+out.length+'명">파견 '+(inn.length?'+'+inn.length:'')+(inn.length&&out.length?' ':'')+(out.length?'−'+out.length:'')+'</em>';
   var leadH='';
-  if(lead) leadH='<div class="c-lead" data-mid="'+lead.id+'"'+dragM+'><b>'+esc(lead.name||'(이름 없음)')+'</b><span>'+esc(leadSub(u,lead))+'</span>'+(lead.concurrent?'<em class="tag">겸직</em>':'')+(lead.workFrom?'<em class="tag work">파견 ← '+esc(UNAME[lead.workFrom]||'')+'</em>':'')+'</div>';
+  if(lead) leadH='<div class="c-lead" data-mid="'+lead.id+'"'+dragM+'><b>'+esc(lead.name||'(이름 없음)')+hireDateHTML(lead)+'</b><span>'+esc(leadSub(u,lead))+'</span>'+(lead.concurrent?'<em class="tag">겸직</em>':'')+(lead.workFrom?'<em class="tag work">파견 ← '+esc(UNAME[lead.workFrom]||'')+'</em>':'')+'</div>';
   else if(u.type!=='부문') leadH='<div class="c-lead"><span class="vacant">'+(LEAD_LABEL[u.type]||'책임자')+' 공석</span></div>';
   return '<div class="'+cls+'"'+attrs+'><div class="c-top"><span class="c-name">'+esc(u.name)+'</span>'+cnt+'</div>'+leadH+mem+fold+'</div>';
 }
@@ -1063,7 +1114,7 @@ function drawerView(f){
   h+='<section><h4>구성원 <span>'+u.members.length+'명</span></h4><ul class="plist">';
   h+=list.map(function(m){
     var nm=m.hubId?'<a href="https://hub.dbang.co.kr/people/'+encodeURIComponent(m.hubId)+'" target="_blank" rel="noopener" title="HUB 프로필 열기">'+esc(m.name)+'</a>':esc(m.name);
-    return '<li><span class="av">'+esc((m.name||'?').slice(0,1))+'</span><div><b>'+nm+'</b><span>'+esc([m.rank,m.duty].filter(Boolean).join(' · ')||'-')+'</span></div>'+(m.lead?'<em class="tag lead">'+(LEAD_LABEL[u.type]||'리더')+'</em>':'')+(m.concurrent?'<em class="tag">겸직</em>':'')+'</li>';
+    return '<li><span class="av">'+esc((m.name||'?').slice(0,1))+'</span><div><b>'+nm+hireDateHTML(m)+'</b><span>'+esc([m.rank,m.duty].filter(Boolean).join(' · ')||'-')+'</span></div>'+(m.lead?'<em class="tag lead">'+(LEAD_LABEL[u.type]||'리더')+'</em>':'')+(m.concurrent?'<em class="tag">겸직</em>':'')+'</li>';
   }).join('')||'<li class="empty">직속 구성원이 없습니다</li>';
   h+='</ul></section>';
   if(u.children.length){
@@ -1171,7 +1222,82 @@ function setField(u,field,el){
 }
 
 /* ---------- 직원현황 ---------- */
-function openStats(){
+/* ---------- 직원현황 · 입사일 / 근속 ---------- */
+function statsTabs(active){
+  return '<div class="stats-tabs" role="tablist" aria-label="직원현황 보기"><button type="button" role="tab" aria-selected="'+(active!=='hire')+'" data-stats-tab="overview">조직·직급 현황</button><button type="button" role="tab" aria-selected="'+(active==='hire')+'" data-stats-tab="hire">입사일·근속</button></div>';
+}
+function staffHireDate(m){
+  var d=HIRE_DATES[String(m.hubId)]||m.hireDate||'';
+  if(!/^\d{4}-\d{2}-\d{2}$/.test(d))return '';
+  var dt=new Date(d+'T00:00:00');
+  return !isNaN(dt.getTime())&&dt.getFullYear()===+d.slice(0,4)&&dt.getMonth()+1===+d.slice(5,7)&&dt.getDate()===+d.slice(8,10)?d:'';
+}
+function staffTenureMonths(d,asOf){
+  if(!d||d>asOf)return null;
+  var a=asOf.split('-').map(Number),b=d.split('-').map(Number);
+  return Math.max(0,(a[0]-b[0])*12+a[1]-b[1]-(a[2]<b[2]?1:0));
+}
+function staffTenureLabel(months){
+  if(months===null)return '-';
+  if(months===0)return '1개월 미만';
+  return (months>=12?Math.floor(months/12)+'년 ':'')+(months%12?months%12+'개월':'');
+}
+function staffTenureBand(d,months,asOf){
+  if(!d)return 'unknown';
+  if(d>asOf)return 'future';
+  return months<12?'under1':months<36?'1to3':months<60?'3to5':months<120?'5to10':'10plus';
+}
+var HIRE_BANDS=[['under1','1년 미만'],['1to3','1~3년'],['3to5','3~5년'],['5to10','5~10년'],['10plus','10년 이상'],['unknown','입사일 미등록'],['future','입사 예정']];
+function hireStaff(){
+  var rows=[],seen={},asOf=today();
+  walk(data.root,function(u){
+    u.members.forEach(function(m){
+      if(m.concurrent)return;
+      var key=m.hubId?'hub:'+m.hubId:'member:'+m.id;
+      if(seen[key])return;seen[key]=true;
+      var path=pathTo(u.id).filter(function(p){return p.type!=='임원';});
+      var d=staffHireDate(m),months=staffTenureMonths(d,asOf);
+      rows.push({id:m.id,unitId:u.id,name:m.name,rank:m.rank,division:path.length?path[0].name:'임원',organization:path.map(function(p){return p.name;}).join(' › ')||'임원',date:d,year:d?d.slice(0,4):'',months:months,band:staffTenureBand(d,months,asOf)});
+    });
+  });
+  return rows;
+}
+function hireStatsHTML(){
+  var rows=hireStaff(),asOf=today(),year=asOf.slice(0,4),dated=rows.filter(function(r){return r.date;}),tenured=rows.filter(function(r){return r.months!==null;}),sum=tenured.reduce(function(n,r){return n+r.months;},0),avg=tenured.length?Math.round(sum/tenured.length):null;
+  var thisYear=rows.filter(function(r){return r.year===year&&r.date<=asOf;}).length;
+  var years={},bands={};rows.forEach(function(r){if(r.year)years[r.year]=(years[r.year]||0)+1;bands[r.band]=(bands[r.band]||0)+1;});
+  var yearKeys=Object.keys(years).sort().reverse(),divKeys=Array.from(new Set(rows.map(function(r){return r.division;}))).sort(function(a,b){return a.localeCompare(b,'ko');});
+  var maxYear=Math.max.apply(null,Object.keys(years).map(function(k){return years[k];}).concat([1]));
+  var h='<p class="hire-note">근속 기준일 <b>'+esc(asOf)+'</b> · HUB 입사일 확인 2026-12-24 · 겸직 중복 제외 · 아래 연도별 인원은 <b>현재 재직자</b> 기준입니다.</p>';
+  h+='<div class="kgrid hire-kgrid"><div><b>'+rows.length+'</b><span>재직 인원</span></div><div><b>'+dated.length+'</b><span>입사일 확인</span></div><div><b>'+thisYear+'</b><span>'+year+'년 입사</span></div><div><b class="tenure-value">'+esc(staffTenureLabel(avg))+'</b><span>평균 근속 · 확인자 기준</span></div><div><b style="color:var(--warn)">'+(rows.length-dated.length)+'</b><span>입사일 미등록</span></div></div>';
+  h+='<div class="cols hire-charts"><section><h3>입사연도별 재직 인원 <small>연도를 누르면 명단 필터</small></h3><div class="hire-year-chart">'+yearKeys.map(function(y){return '<button class="hire-bar" type="button" data-hire-year="'+y+'" aria-pressed="false" aria-label="'+y+'년 입사 '+years[y]+'명"><span>'+y+'년</span><span class="pbar"><i style="width:'+Math.round(years[y]/maxYear*100)+'%"></i></span><b>'+years[y]+'명</b></button>';}).join('')+'</div></section>';
+  h+='<section><h3>근속기간별 인원 <small>기간을 누르면 명단 필터</small></h3><div class="hire-band-chart">'+HIRE_BANDS.filter(function(b){return b[0]!=='future'||bands.future;}).map(function(b){return '<button class="hire-bar" type="button" data-hire-band="'+b[0]+'" aria-pressed="false" aria-label="'+esc(b[1])+' '+(bands[b[0]]||0)+'명"><span>'+esc(b[1])+'</span><span class="pbar"><i style="width:'+(rows.length?Math.round((bands[b[0]]||0)/rows.length*100):0)+'%"></i></span><b>'+(bands[b[0]]||0)+'명</b></button>';}).join('')+'</div><p class="hire-note">기간은 이상~미만 구간입니다.<br>입사일 미등록자는 평균 근속에서 제외합니다.</p></section></div>';
+  h+='<section class="hire-roster"><h3>입사일 기준 직원 명단 <small id="hireCount"></small></h3><div class="hire-filters"><label>이름·조직 검색<input id="hireSearch" type="search" placeholder="이름 또는 조직" aria-label="입사일 명단 검색"></label><label>본부<select id="hireDivision"><option value="">전체 본부</option>'+divKeys.map(function(d){return '<option value="'+esc(d)+'">'+esc(d)+'</option>';}).join('')+'</select></label><label>입사연도<select id="hireYear"><option value="">전체 입사연도</option>'+yearKeys.map(function(y){return '<option value="'+y+'">'+y+'년</option>';}).join('')+'<option value="unknown">미등록</option></select></label><label>근속기간<select id="hireBand"><option value="">전체 근속기간</option>'+HIRE_BANDS.map(function(b){return '<option value="'+b[0]+'">'+esc(b[1])+'</option>';}).join('')+'</select></label><label>정렬<select id="hireSort"><option value="recent">최근 입사순</option><option value="longest">장기근속순</option><option value="name">이름순</option></select></label><button class="btn sm" type="button" id="hireReset">초기화</button></div><div class="hire-table-wrap"><table class="t hire-table"><thead><tr><th>이름</th><th>직급</th><th>소속 조직</th><th>입사일</th><th>근속기간</th></tr></thead><tbody id="hireRows"></tbody></table></div><p class="hire-note">이름을 누르면 해당 조직으로 이동합니다. 미등록 입사일은 추정하지 않습니다.</p></section>';
+  return h;
+}
+function renderHireRoster(){
+  var rows=hireStaff(),q=$('#hireSearch').value.trim().toLocaleLowerCase(),division=$('#hireDivision').value,year=$('#hireYear').value,band=$('#hireBand').value,sort=$('#hireSort').value;
+  var visible=rows.filter(function(r){return (!q||(r.name+' '+r.organization+' '+r.rank).toLocaleLowerCase().indexOf(q)>=0)&&(!division||r.division===division)&&(!year||(year==='unknown'?!r.date:r.year===year))&&(!band||r.band===band);});
+  visible.sort(function(a,b){
+    if(sort==='name')return a.name.localeCompare(b.name,'ko');
+    if(!a.date&&!b.date)return a.name.localeCompare(b.name,'ko');
+    if(!a.date)return 1;if(!b.date)return -1;
+    return (sort==='longest'?a.date.localeCompare(b.date):b.date.localeCompare(a.date))||a.name.localeCompare(b.name,'ko');
+  });
+  $('#hireCount').textContent=visible.length+'명 / 전체 '+rows.length+'명';
+  $('#hireRows').innerHTML=visible.length?visible.map(function(r){return '<tr><td><button class="hire-name" type="button" data-goto="'+r.unitId+'">'+esc(r.name||'(이름 없음)')+'</button></td><td>'+esc(r.rank||'-')+'</td><td class="hire-org">'+esc(r.organization)+'</td><td class="hire-date-cell">'+(r.date?esc(r.date):'<span class="hire-unknown">미등록</span>')+'</td><td>'+esc(r.band==='future'?'입사 예정':staffTenureLabel(r.months))+'</td></tr>';}).join(''):'<tr><td colspan="5" class="hire-empty">조건에 맞는 직원이 없습니다.</td></tr>';
+  $$('[data-hire-year]',$('#mpanel')).forEach(function(b){b.setAttribute('aria-pressed',String(b.dataset.hireYear===year));});
+  $$('[data-hire-band]',$('#mpanel')).forEach(function(b){b.setAttribute('aria-pressed',String(b.dataset.hireBand===band));});
+}
+function bindHireStats(){
+  ['hireSearch','hireDivision','hireYear','hireBand','hireSort'].forEach(function(id){$('#'+id).addEventListener(id==='hireSearch'?'input':'change',renderHireRoster);});
+  $('#hireReset').onclick=function(){['hireSearch','hireDivision','hireYear','hireBand'].forEach(function(id){$('#'+id).value='';});$('#hireSort').value='recent';renderHireRoster();};
+  $$('[data-hire-year]',$('#mpanel')).forEach(function(b){b.onclick=function(){var s=$('#hireYear');s.value=s.value===b.dataset.hireYear?'':b.dataset.hireYear;$('#hireBand').value='';renderHireRoster();};});
+  $$('[data-hire-band]',$('#mpanel')).forEach(function(b){b.onclick=function(){var s=$('#hireBand');s.value=s.value===b.dataset.hireBand?'':b.dataset.hireBand;$('#hireYear').value='';renderHireRoster();};});
+  renderHireRoster();
+}
+
+function openStats(tab){
   var T=totals(data.root),lack=0,over=0,issues=[],ranks={};
   walk(data.root,function(u){
     var own=ownCount(u);
@@ -1181,6 +1307,8 @@ function openStats(){
   });
   var rate=T.q?Math.round(T.cur/T.q*1000)/10:0;
   var h='<button class="x" data-close="1" title="닫기 (Esc)">✕</button><h2>직원현황</h2><p class="sub">기준일 '+esc(data.asOf||'-')+' · 겸직은 한 번만 셉니다 · 숫자는 이 조직도에 입력된 값 기준</p>';
+  h+=statsTabs(tab);
+  if(tab==='hire'){h+=hireStatsHTML();$('#mpanel').innerHTML=h;$('#modal').classList.add('open');bindHireStats();return;}
   h+='<div class="kgrid"><div><b>'+T.cur+'</b><span>현원</span></div><div><b>'+T.q+'</b><span>정원</span></div><div><b>'+rate+'%</b><span>충원율</span></div><div><b style="color:var(--warn)">'+lack+'</b><span>결원 (정원 대비 부족)</span></div><div><b style="color:var(--over)">'+over+'</b><span>정원 초과</span></div></div>';
   var divs=divisions(),execCur=0;
   walk(data.root,function(u){if(u.type==='임원')execCur+=ownCount(u);});
@@ -1616,7 +1744,9 @@ function bind(){
     saveUI();render();fit();
   });
   $('#tgMembers').checked=!!ui.members;
+  $('#tgHireDates').checked=!!ui.hireDates;
   $('#tgMembers').onchange=function(){ui.members=this.checked;saveUI();render();};
+  $('#tgHireDates').onchange=function(){ui.hireDates=this.checked;render();if(selectedId)renderDrawer();};
   /* 검색 */
   var qT;
   $('#q').addEventListener('input',function(){clearTimeout(qT);qT=setTimeout(function(){runSearch(true);},180);});
@@ -1660,6 +1790,7 @@ function bind(){
   /* 모달 */
   $('#modal').addEventListener('click',function(e){
     if(e.target.id==='modal'||e.target.closest('[data-close]')){closeModal();return;}
+    var st=e.target.closest('[data-stats-tab]');if(st){openStats(st.dataset.statsTab);return;}
     var gb=e.target.closest('[data-gh]');if(gb){ghAction(gb.dataset.gh);return;}
     var wb=e.target.closest('[data-wk]');if(wb){wkAction(wb.dataset.wk,wb.dataset.key);return;}
     var hb=e.target.closest('[data-hub]');if(hb){var k=hb.dataset.hub;if(k==='preview')hubPreview();else if(k==='apply')hubApply();else if(k==='open')window.open(HUB_URL,'_blank','noopener');return;}
