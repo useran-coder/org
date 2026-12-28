@@ -5,7 +5,7 @@
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <meta name="color-scheme" content="light">
 <meta name="org-count" content="100/107">
-<script>var ORG_VER='v13';</script>
+<script>var ORG_VER='v14';</script>
 <title>동방파스텍 전사 조직도</title>
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
@@ -74,6 +74,14 @@ body.edit .brand p #asOfText{display:none}
 .chip em{font-style:normal;color:var(--ink-3);font-size:11.5px}
 .chip.on{background:var(--ink);border-color:var(--ink);color:#fff}
 .chip.on em{color:#c9d1d8}
+.chip.vacchip{--c:var(--brand);color:var(--brand);border-color:#f3c1c7}
+.chip.vacchip.on{background:var(--brand);border-color:var(--brand);color:#fff}
+.chip.vacchip.on .dot{background:#fff}
+.chip.vacchip.on em{color:#ffe3e6}
+body.vac-focus .card:not(.has-vac){opacity:.25;filter:grayscale(1)}
+body.vac-focus #wires{opacity:.35}
+body.vac-focus .card.has-vac{box-shadow:0 0 0 2px var(--brand),0 6px 18px rgba(214,40,57,.22);z-index:2}
+body.vac-focus .card.has-vac .vacant,body.vac-focus .card.has-vac .mem li.vac{background:#ffe3e6;border-radius:4px;padding:1px 5px}
 .vsep{width:1px;height:22px;background:var(--line)}
 .sp{flex:1}
 .switch{display:inline-flex;align-items:center;gap:8px;font-size:12.5px;color:var(--ink-2);cursor:pointer;user-select:none}
@@ -942,6 +950,8 @@ function hireDateHTML(m){
   var d=staffHireDate(m),tenure=d?staffTenureYearsDays(d,today()):'';
   return '<small class="hire-date">입사 '+esc(d||'미등록')+(tenure?' ('+esc(tenure)+')':'')+'</small>';
 }
+var vacFocus=false; // «공석» 보기: 공석 있는 카드만 부각(저장 안 함)
+function vacSeats(u){var lead=u.members.some(function(m){return m.lead;}),n=0,vac=hasQuota(u)?(+u.quota)-ownCount(u):0;if(!lead&&u.type!=='부문'&&u.type!=='임원'){n=1;vac-=1;}return n+Math.max(0,vac);}
 function cardHTML(u,color,nkids,collapsed){
   var lv=LEVEL[u.type]||'line', t=totals(u);
   var lead=null; u.members.forEach(function(m){if(m.lead&&!lead)lead=m;});
@@ -952,7 +962,9 @@ function cardHTML(u,color,nkids,collapsed){
   var attrs=' data-id="'+u.id+'" style="--c:'+esc(color)+'"'+dragU+(u.memo?' title="'+esc(u.memo)+'"':'');
   var showMem=ui.members||forceMem[u.id];
   var vac=hasQuota(u)?(+u.quota)-ownCount(u):0;if(!lead&&u.type!=='부문'&&u.type!=='임원')vac-=1;
+  if(vacSeats(u)>0)cls+=' has-vac';
   var mem='';
+  if(!showMem&&vacFocus&&vac>0)mem='<ul class="mem"><li class="vac">공석 '+vac+'</li></ul>';
   if(showMem&&(others.length||vac>0||out.length)){
     mem='<ul class="mem">'+others.map(function(m){
       return '<li class="'+(m.workFrom?'wk':'')+'" data-mid="'+m.id+'"'+dragM+'><span class="n">'+esc(m.name||'(이름 없음)')+'</span><span class="r">'+esc(m.rank)+'</span>'+(m.duty&&!m.workFrom?'<span class="d">'+esc(m.duty)+'</span>':'')+(m.concurrent?'<em class="tag">겸직</em>':'')+(m.workFrom?'<em class="tag work">파견 ← '+esc(UNAME[m.workFrom]||'')+'</em>':'')+hireDateHTML(m)+'</li>';
@@ -1049,6 +1061,9 @@ function renderChips(){
     var c=d.color||colorOf(d.id);
     h+='<button class="chip'+(ui.view===d.id?' on':'')+'" data-chip="'+d.id+'" style="--c:'+esc(c)+'" type="button"><span class="dot"></span>'+esc(d.name)+' <em>'+totals(d).cur+'</em></button>';
   });
+  var vN=0,vU=0;walk(data.root,function(u){var n=vacSeats(u);if(n){vN+=n;vU++;}});
+  h+='<button class="chip vacchip'+(vacFocus?' on':'')+'" data-chip="vac" type="button" title="공석 있는 조직 '+vU+'곳만 부각해서 보기"><span class="dot"></span>공석 <em>'+vN+'</em></button>';
+  document.body.classList.toggle('vac-focus',vacFocus);
   if(ui.view!=='all'&&!divs.some(function(d){return d.id===ui.view;})){var f=find(ui.view);if(f)h+='<button class="chip on" data-chip="'+f.u.id+'" type="button">'+esc(f.u.name)+' ✕</button>';}
   $('#chips').innerHTML=h;
 }
@@ -1801,6 +1816,7 @@ function bind(){
   /* 보기 */
   $('#chips').addEventListener('click',function(e){
     var c=e.target.closest('[data-chip]');if(!c)return;var k=c.dataset.chip;
+    if(k==='vac'){vacFocus=!vacFocus;if(vacFocus){ui.view='all';ui.collapsed={};}render();fit();return;}
     if(k==='all'){ui.view='all';ui.collapsed={};}
     else if(k==='top'){ui.view='all';ui.collapsed={};divisions().forEach(function(d){if(d.children.length)ui.collapsed[d.id]=true;});}
     else if(ui.view===k){ui.view='all';}
