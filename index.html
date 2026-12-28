@@ -5,7 +5,7 @@
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <meta name="color-scheme" content="light">
 <meta name="org-count" content="100/107">
-<script>var ORG_VER='v12';</script>
+<script>var ORG_VER='v13';</script>
 <title>동방파스텍 전사 조직도</title>
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
@@ -255,6 +255,21 @@ body.edit .mem li[draggable=true],body.edit .c-lead[draggable=true]{cursor:grab}
 .kgrid div{border:1px solid var(--line);border-radius:10px;padding:12px 14px;background:var(--soft)}
 .kgrid b{display:block;font-size:24px;font-weight:800}
 .kgrid span{font-size:12px;color:var(--ink-3)}
+.kgrid .kcard{cursor:pointer;transition:border-color .12s,box-shadow .12s}
+.kgrid .kcard:hover{border-color:var(--line-2);box-shadow:0 2px 8px rgba(16,24,40,.08)}
+.kgrid .kcard.on{border-color:var(--ink);background:#fff;box-shadow:0 0 0 1px var(--ink) inset}
+.kdet{margin:-8px 0 22px;border:1px solid var(--line);border-radius:10px;padding:12px 14px}
+.kdet h3{margin:0 0 8px;display:flex;align-items:baseline;gap:8px}
+.kdet .kdn{font-size:12px;color:var(--ink-3);font-weight:400}
+.kdet .kx{margin-left:auto;border:0;background:none;color:var(--ink-3);font-size:14px;cursor:pointer;border-radius:6px;padding:2px 6px}
+.kdet .kx:hover{background:var(--soft);color:var(--ink)}
+.kwrap{max-height:340px;overflow:auto}
+.ktab thead th{position:sticky;top:0;background:#fff;cursor:pointer;user-select:none;white-space:nowrap}
+.ktab thead th:hover{color:var(--ink)}
+.ktab tbody tr{cursor:pointer}
+.ktab tbody tr:hover{background:var(--soft)}
+.ktab td small{display:block;font-size:11px;color:var(--ink-3)}
+.ktab td.kmem{font-size:12px;color:var(--ink-2);max-width:340px}
 .cols{display:grid;grid-template-columns:1.25fr 1fr;gap:26px}
 .mpanel h3{font-size:14px;margin:0 0 10px}
 table.t{width:100%;border-collapse:collapse;font-size:13px}
@@ -1324,7 +1339,8 @@ function openStats(tab){
   var h='<button class="x" data-close="1" title="닫기 (Esc)">✕</button><h2>직원현황</h2><p class="sub">기준일 '+esc(data.asOf||'-')+' · 겸직은 한 번만 셉니다 · 숫자는 이 조직도에 입력된 값 기준</p>';
   h+=statsTabs(tab);
   if(tab==='hire'){h+=hireStatsHTML();$('#mpanel').innerHTML=h;$('#modal').classList.add('open');bindHireStats();return;}
-  h+='<div class="kgrid"><div><b>'+T.cur+'</b><span>현원</span></div><div><b>'+T.q+'</b><span>정원</span></div><div><b>'+rate+'%</b><span>충원율</span></div><div><b style="color:var(--warn)">'+lack+'</b><span>결원 (정원 대비 부족)</span></div><div><b style="color:var(--over)">'+over+'</b><span>정원 초과</span></div></div>';
+  function kc(k,inner){return '<div class="kcard'+(kSt.k===k?' on':'')+'" role="button" tabindex="0" data-kcard="'+k+'" title="눌러서 조직별 내용 보기">'+inner+'</div>';}
+  h+='<div class="kgrid">'+kc('cur','<b>'+T.cur+'</b><span>현원</span>')+kc('q','<b>'+T.q+'</b><span>정원</span>')+kc('rate','<b>'+rate+'%</b><span>충원율</span>')+kc('lack','<b style="color:var(--warn)">'+lack+'</b><span>결원 (정원 대비 부족)</span>')+kc('over','<b style="color:var(--over)">'+over+'</b><span>정원 초과</span>')+'</div><div id="kDetail"></div>';
   var divs=divisions(),execCur=0;
   walk(data.root,function(u){if(u.type==='임원')execCur+=ownCount(u);});
   h+='<div class="cols"><div><h3>본부별 인원</h3><table class="t"><thead><tr><th>조직</th><th class="n">현원</th><th class="n">정원</th><th class="n">차이</th><th style="width:30%">충원</th></tr></thead><tbody>';
@@ -1335,7 +1351,40 @@ function openStats(tab){
   h+='<div><h3>직급별 인원</h3>'+rk.map(function(k){return '<div class="rk"><span>'+esc(k)+'</span><div class="pbar"><i style="width:'+Math.round(ranks[k]/mx*100)+'%"></i></div><b class="n" style="text-align:right">'+ranks[k]+'</b></div>';}).join('')+'</div></div>';
   issues.sort(function(a,b){return ({lead:0,lack:1,over:2})[a.k]-({lead:0,lack:1,over:2})[b.k];});
   h+='<h3 style="margin-top:24px">확인할 곳 <span style="color:var(--ink-3);font-weight:400">'+issues.length+'건 · 누르면 조직도로 이동</span></h3><ul class="issues">'+issues.map(function(x){var path=pathTo(x.u.id).filter(function(p){return p.type!=='임원';}).map(function(p){return p.name;});return '<li class="'+x.k+'" data-goto="'+x.u.id+'"><em>'+esc(x.t)+'</em><b>'+esc(path.slice(-1)[0]||x.u.name)+'</b><small>'+esc(path.slice(0,-1).join(' › '))+(x.s?' · '+x.s:'')+'</small></li>';}).join('')+'</ul>';
-  $('#mpanel').innerHTML=h;$('#modal').classList.add('open');
+  $('#mpanel').innerHTML=h;$('#modal').classList.add('open');renderKDetail();
+}
+/* 직원현황 카드(현원·정원·충원율·결원·정원 초과) 누르면 조직별 내용 */
+var kSt={k:null,sort:null,dir:1};
+var K_TITLE={cur:'현원 — 직속 구성원이 있는 조직',q:'정원 — 정원이 입력된 조직',rate:'충원율 — 조직별 정원 대비 현원',lack:'결원 — 정원보다 적은 조직',over:'정원 초과 — 정원보다 많은 조직'};
+function kRows(k){
+  var out=[];
+  walk(data.root,function(u){
+    var own=ownCount(u),hq=hasQuota(u),q=hq?+u.quota:null;
+    if(k==='cur'&&!own)return;
+    if((k==='q'||k==='rate')&&!hq)return;
+    if(k==='lack'&&!(hq&&own<q))return;
+    if(k==='over'&&!(hq&&own>q))return;
+    var path=pathTo(u.id).filter(function(p){return p.type!=='임원';}).map(function(p){return p.name;});
+    out.push({u:u,name:path.slice(-1)[0]||u.name,path:path.slice(0,-1).join(' › '),own:own,q:q,diff:hq?own-q:null,rate:hq&&q?Math.round(own/q*1000)/10:null,
+      mem:u.members.filter(function(m){return !m.concurrent;}).map(function(m){return m.name+(m.rank?' '+m.rank:'');}).join(', ')});
+  });
+  return out;
+}
+function renderKDetail(){
+  var box=$('#kDetail');if(!box)return;
+  $$('[data-kcard]',$('#mpanel')).forEach(function(c){c.classList.toggle('on',c.dataset.kcard===kSt.k);});
+  if(!kSt.k){box.innerHTML='';return;}
+  var k=kSt.k,rows=kRows(k);
+  var def={cur:['own',-1],q:['q',-1],rate:['rate',1],lack:['diff',1],over:['diff',-1]}[k];
+  var sk=kSt.sort||def[0],dir=kSt.sort?kSt.dir:def[1];
+  rows.sort(function(a,b){var x=a[sk],y=b[sk];if(x===null||x===undefined)return 1;if(y===null||y===undefined)return -1;var r=typeof x==='string'?x.localeCompare(y,'ko'):x-y;return r*dir||a.name.localeCompare(b.name,'ko');});
+  var sumOwn=0,sumQ=0;rows.forEach(function(r){sumOwn+=r.own;sumQ+=r.q||0;});
+  function th(key,label,cls){var a=sk===key?(dir>0?' ▲':' ▼'):'';return '<th class="'+(cls||'')+'" data-ksort="'+key+'" title="눌러서 정렬">'+label+a+'</th>';}
+  var h='<div class="kdet"><h3>'+esc(K_TITLE[k])+' <span class="kdn">'+rows.length+'곳 · 직속 현원 '+sumOwn+'명'+(k!=='cur'?' · 정원 '+sumQ+'명':'')+' · 줄 누르면 조직도로 이동</span><button type="button" class="kx" data-kcard="'+k+'" title="닫기">✕</button></h3>';
+  h+='<div class="kwrap"><table class="t ktab"><thead><tr>'+th('name','조직')+th('own','직속 현원','n')+th('q','정원','n')+th('diff','차이','n')+th('rate','충원율','n')+th('mem','구성원')+'</tr></thead><tbody>';
+  h+=rows.map(function(r){var g=r.diff;return '<tr data-goto="'+r.u.id+'"><td><b>'+esc(r.name)+'</b>'+(r.path?'<small>'+esc(r.path)+'</small>':'')+'</td><td class="n">'+r.own+'</td><td class="n">'+(r.q===null?'-':r.q)+'</td><td class="n" style="color:'+(g<0?'var(--warn)':g>0?'var(--over)':'var(--ink-3)')+'">'+(g===null?'-':(g>0?'+':'')+g)+'</td><td class="n">'+(r.rate===null?'-':r.rate+'%')+'</td><td class="kmem">'+esc(r.mem||'-')+'</td></tr>';}).join('')||'<tr><td colspan="6" style="color:var(--ink-3)">해당 조직 없음</td></tr>';
+  h+='</tbody></table></div></div>';
+  box.innerHTML=h;
 }
 function closeModal(){$('#modal').classList.remove('open');}
 
@@ -1806,6 +1855,8 @@ function bind(){
   $('#modal').addEventListener('click',function(e){
     if(e.target.id==='modal'||e.target.closest('[data-close]')){closeModal();return;}
     var st=e.target.closest('[data-stats-tab]');if(st){openStats(st.dataset.statsTab);return;}
+    var kcd=e.target.closest('[data-kcard]');if(kcd){var kk=kcd.dataset.kcard;kSt.sort=null;kSt.k=kSt.k===kk?null:kk;renderKDetail();if(kSt.k){var kd=$('#kDetail');if(kd)kd.scrollIntoView({block:'nearest',behavior:'smooth'});}return;}
+    var ks=e.target.closest('[data-ksort]');if(ks){var key=ks.dataset.ksort,dd={cur:['own',-1],q:['q',-1],rate:['rate',1],lack:['diff',1],over:['diff',-1]}[kSt.k],curS=kSt.sort||dd[0],curD=kSt.sort?kSt.dir:dd[1];kSt.dir=curS===key?-curD:(key==='name'||key==='mem'?1:-1);kSt.sort=key;renderKDetail();return;}
     var gb=e.target.closest('[data-gh]');if(gb){ghAction(gb.dataset.gh);return;}
     var wb=e.target.closest('[data-wk]');if(wb){wkAction(wb.dataset.wk,wb.dataset.key);return;}
     var hb=e.target.closest('[data-hub]');if(hb){var k=hb.dataset.hub;if(k==='preview')hubPreview();else if(k==='apply')hubApply();else if(k==='open')window.open(HUB_URL,'_blank','noopener');return;}
