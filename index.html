@@ -5,7 +5,7 @@
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <meta name="color-scheme" content="light">
 <meta name="org-count" content="100/107">
-<script>var ORG_VER='v19';</script>
+<script>var ORG_VER='v20';</script>
 <title>동방파스텍 전사 조직도</title>
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
@@ -84,9 +84,11 @@ body.vac-focus .card.has-vac{box-shadow:0 0 0 2px var(--brand),0 6px 18px rgba(2
 body.vac-focus .card.has-vac .vacant,body.vac-focus .card.has-vac .mem li.vac{background:#ffe3e6;border-radius:4px;padding:1px 5px}
 .vsep{width:1px;height:22px;background:var(--line)}
 /* 임금인상·진급 (관리자) */
-.tag.pay-r{background:#fff1dc;color:#b45309;border-color:#f6d7a8}
-.tag.pay-p{background:#e3f6ec;color:#0d7a48;border-color:#b7e4cc}
-.mem li.paymk{background:#fffbea}
+.tag.pay-r,.tag.pay-p{font-style:normal;font-weight:800;font-size:10.5px;line-height:1;padding:3px 6px;border-radius:4px;border:0;color:#fff;letter-spacing:-.02em;white-space:nowrap}
+.tag.pay-r{background:#ea580c}
+.tag.pay-p{background:#1d4ed8}
+.mem li.paymk,.c-lead:has(.tag.pay-r,.tag.pay-p),.pname:has(.tag.pay-r,.tag.pay-p){background:#fff7d6;box-shadow:inset 3px 0 0 #f59e0b;border-radius:5px}
+@media print{.tag.pay-r,.tag.pay-p{-webkit-print-color-adjust:exact;print-color-adjust:exact}}
 .btn.paybtn.on{background:#0d7a48;border-color:#0d7a48;color:#fff}
 .payhint{display:none;align-items:center;gap:10px;padding:7px 24px;background:#eefaf3;border-bottom:1px solid #c8ead8;font-size:12.5px;color:#0b5a37;flex-wrap:wrap}
 body.pay-on .payhint{display:flex}
@@ -1497,7 +1499,7 @@ function auPostRetry(payload,n){
 }
 function payKey(m){return m.hubId?'h:'+m.hubId:'m:'+m.id;}
 function payMark(m){return PAY.on?PAY.marks[payKey(m)]||null:null;}
-function payTags(m){var k=payMark(m);if(!k)return '';return (k.r?'<em class="tag pay-r" title="임금인상">인상</em>':'')+(k.p?'<em class="tag pay-p" title="진급">진급'+(k.to?'→'+esc(k.to):'')+'</em>':'');}
+function payTags(m){var k=payMark(m);if(!k)return '';return (k.r?'<em class="tag pay-r" title="임금인상">인상</em>':'')+(k.p?'<em class="tag pay-p" title="진급">진급'+(k.to?'('+esc(k.to)+')':'')+'</em>':'');}
 function payStart(){
   if(PAY.on){payStop();return;}
   var a=auNow();
@@ -1534,26 +1536,53 @@ function payLdShow(label){
 function payLdSet(pc){var el=$('#payLd');if(!el)return;pc=Math.max(0,Math.min(100,pc));el.querySelector('b').textContent=Math.floor(pc)+'%';el.querySelector('.pl-fg').style.strokeDashoffset=String(175.9*(1-pc/100));}
 function payLdHide(ok){
   clearInterval(payLd.t);var el=$('#payLd');if(!el)return;
-  if(ok){try{localStorage.setItem('org_pay_ms',String(Date.now()-payLd.t0));}catch(e){}payLdSet(100);setTimeout(function(){el.classList.remove('on');},250);}
+  if(ok){payLdSet(100);setTimeout(function(){el.classList.remove('on');},250);}
   else el.classList.remove('on');
 }
-function payLoad(){
-  payLdShow('임금인상·진급 자료 불러오는 중');
-  auPostRetry({action:'opGet'}).then(function(d){
-    payLdHide(true);
-    PAY.marks=d.marks||{};PAY.title=d.title||'';PAY.rev=d.rev;PAY.on=true;
-    document.body.classList.add('pay-on');$('#btnPay').hidden=false;$('#btnPay').classList.add('on');
-    $('#payTitle').value=PAY.title;if(!ui.members){ui.members=true;$('#tgMembers').checked=true;}
-    render();payCount();
-  }).catch(function(e){
-    payLdHide(false);
-    if(e.auth){payLoginForm('로그인이 만료됨 — 다시 로그인');return;}
-    if(e.denied){payLoginForm('관리자 계정만 볼 수 있음');return;}
-    if(/action|지원하지|Unknown|알 수 없는/i.test(e.message||''))toast('서버에 orgpay.gs 설치가 필요함 (Code v33)');
-    else toast('불러오지 못함: '+(e.message||e));
-  });
+/* 빠르게 열기:
+   ① 관리자 로그인 상태로 페이지를 열면 뒤에서 미리 받아 둠(서버 깨우기 포함) → 단추 누르면 바로
+   ② 한 번 받은 자료는 이 창 메모리에 둠(끄고 다시 켜면 바로, 뒤에서 rev 만 확인)
+   ③ 받는 중에 누르면 같은 요청을 기다림(두 번 보내지 않음)
+   ※ 명단은 브라우저 저장소에 남기지 않음 */
+function payFetch(){
+  if(PAY.loadP)return PAY.loadP;
+  var t0=Date.now();
+  PAY.loadP=auPostRetry({action:'opGet',rev:PAY.loaded?PAY.rev:''}).then(function(d){
+    PAY.loadP=null;
+    if(!d.unchanged){PAY.marks=d.marks||{};PAY.title=d.title||'';PAY.rev=d.rev;}
+    PAY.loaded=true;PAY.at=Date.now();
+    try{localStorage.setItem('org_pay_ms',String(Date.now()-t0));}catch(e){}
+    return d;
+  },function(e){PAY.loadP=null;throw e;});
+  return PAY.loadP;
 }
-function payStop(){PAY.on=false;PAY.only=false;PAY.marks={};PAY.title='';document.body.classList.remove('pay-on','pay-only');$('#btnPay').classList.remove('on');$('#payOnly').classList.remove('on');payPopClose();render();}
+function payShow(){
+  PAY.on=true;
+  document.body.classList.add('pay-on');$('#btnPay').hidden=false;$('#btnPay').classList.add('on');
+  $('#payTitle').value=PAY.title;if(!ui.members){ui.members=true;$('#tgMembers').checked=true;}
+  render();payCount();
+}
+function payFail(e){
+  if(e.auth){payLoginForm('로그인이 만료됨 — 다시 로그인');return;}
+  if(e.denied){payLoginForm('관리자 계정만 볼 수 있음');return;}
+  if(/action|지원하지|Unknown|알 수 없는/i.test(e.message||''))toast('서버에 orgpay.gs 설치가 필요함 (Code v33)');
+  else toast('불러오지 못함: '+(e.message||e));
+}
+function payLoad(){
+  if(PAY.loaded){                       /* 이미 받아 둔 자료 → 바로 표시, 뒤에서 바뀐 것만 확인 */
+    payShow();
+    if(!PAY.loadP&&Date.now()-(PAY.at||0)>30000)payFetch().then(function(d){if(PAY.on&&!d.unchanged){$('#payTitle').value=PAY.title;render();payCount();}}).catch(function(){});
+    return;
+  }
+  payLdShow('임금인상·진급 자료 불러오는 중');
+  payFetch().then(function(){payLdHide(true);payShow();}).catch(function(e){payLdHide(false);payFail(e);});
+}
+function payPrefetch(){
+  var a=auNow();if(!a||a.role!=='admin')return;
+  $('#btnPay').hidden=false;
+  payFetch().catch(function(){});
+}
+function payStop(){PAY.on=false;PAY.only=false;document.body.classList.remove('pay-on','pay-only');$('#btnPay').classList.remove('on');$('#payOnly').classList.remove('on');payPopClose();render();}
 function payRows(){
   var out=[];walk(data.root,function(u){u.members.forEach(function(m){if(m.concurrent)return;var k=PAY.marks[payKey(m)];if(!k)return;
     var path=pathTo(u.id).filter(function(p){return p.type!=='임원';}).map(function(p){return p.name;});
@@ -2168,6 +2197,7 @@ catch(err){
 updateStatus();updateUndo();ghIdle();
 if(gh.token&&gh.auto&&savedAt&&(!gh.lastAt||savedAt>gh.lastAt))ghSchedule();
 if(!ui.scale)fit();
+setTimeout(payPrefetch,300);
 if(document.fonts&&document.fonts.ready)document.fonts.ready.then(function(){layoutStage();drawWires();if(!ui._fitted){ui._fitted=1;fit();}});
 })();
 </script>
