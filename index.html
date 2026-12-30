@@ -5,7 +5,7 @@
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <meta name="color-scheme" content="light">
 <meta name="org-count" content="100/107">
-<script>var ORG_VER='v27';</script>
+<script>var ORG_VER='v28';</script>
 <title>동방파스텍 전사 조직도</title>
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
@@ -1513,14 +1513,15 @@ function setPaper(pp){var st=$('#pageSz');if(st)st.textContent=pp==='A3'?'@page{
 function printAs(pp){ui.paper=pp==='A3'?'A3':'A4';saveUI();setPaper(ui.paper);setTimeout(function(){window.print();},30);}
 function printStatsHTML(){
   var T=totals(data.root),lack=0,over=0;
-  walk(data.root,function(u){if(!hasQuota(u))return;var own=ownCount(u),q=+u.quota;if(own<q)lack+=q-own;else if(own>q)over+=own-q;});
+  var noq=0,noqN=[];
+  walk(data.root,function(u){if(!hasQuota(u)){var o=ownCount(u);if(o&&u.type!=='임원'){noq+=o;noqN.push(u.name);}return;}var own=ownCount(u),q=+u.quota;if(own<q)lack+=q-own;else if(own>q)over+=own-q;});
   var rate=T.q?Math.round(T.cur/T.q*1000)/10:0;
   var cols=[{n:'전체',t:T}];
   var dv=divisions(true);dv=dv.filter(function(d){return !d.staff;}).concat(dv.filter(function(d){return d.staff;}));
   dv.forEach(function(d){if(HIDE[d.id])return;cols.push({n:d.name,t:totals(d)});
     var g=subGroups(d);if(g.length>=2)g.forEach(function(x){if(!HIDE[x.id])cols.push({n:x.name,t:totals(x),sub:1});});});
   function df(t){if(!t.hasQ)return '-';var g=t.cur-t.q;return '<span class="'+(g<0?'neg':g>0?'pos':'')+'">'+(g>0?'+':'')+g+'</span>';}
-  var h='<div class="ps-h">인원현황 · 현원 <b>'+T.cur+'</b>명 · 정원 <b>'+T.q+'</b>명 · 충원율 <b>'+rate+'%</b> · <span class="lk">결원 '+lack+'</span> · <span class="ov">정원 초과 '+over+'</span></div>';
+  var h='<div class="ps-h">인원현황 · 현원 <b>'+T.cur+'</b>명 · 정원 <b>'+T.q+'</b>명 · 충원율 <b>'+rate+'%</b> · <span class="lk">결원 '+lack+'</span> · <span class="ov">정원 초과 '+over+'</span>'+(noq?' · 정원 미입력 '+noq+'명('+esc(noqN.join('·'))+')':'')+'</div>';
   h+='<table><tr><th></th>'+cols.map(function(c){return '<th class="'+(c.sub?'sub':'')+'">'+(c.sub?'└ ':'')+esc(c.n)+'</th>';}).join('')+'</tr>';
   h+='<tr><td class="l">현원</td>'+cols.map(function(c){return '<td>'+c.t.cur+'</td>';}).join('')+'</tr>';
   h+='<tr><td class="l">정원</td>'+cols.map(function(c){return '<td>'+(c.t.hasQ?c.t.q:'-')+'</td>';}).join('')+'</tr>';
