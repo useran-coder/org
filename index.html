@@ -5,7 +5,7 @@
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <meta name="color-scheme" content="light">
 <meta name="org-count" content="100/107">
-<script>var ORG_VER='v16';</script>
+<script>var ORG_VER='v17';</script>
 <title>동방파스텍 전사 조직도</title>
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
@@ -93,6 +93,7 @@ body.pay-on .payhint{display:flex}
 .payhint b{color:#08452a}
 .payhint input{height:28px;border:1px solid #b7e4cc;border-radius:7px;padding:0 9px;font-size:12.5px;width:190px;background:#fff}
 .payhint #payCnt{font-weight:700}
+.payhint #payCnt[data-sv='1']::after{content:' · 저장 중…';font-weight:400;color:#3c7d5d}
 .payhint .payhelp{color:#3c7d5d}
 .payhint .btn.on{background:#0d7a48;border-color:#0d7a48;color:#fff}
 body.pay-on .card [data-mid]{cursor:pointer}
@@ -1526,6 +1527,7 @@ function payRows(){
 function payCount(){var r=payRows(),nr=0,np=0;r.forEach(function(x){if(x.k.r)nr++;if(x.k.p)np++;});
   var gone=Object.keys(PAY.marks).length-r.length;
   $('#payCnt').textContent='인상 '+nr+'명 · 진급 '+np+'명'+(gone>0?' · 조직도에 없는 '+gone+'명':'');}
+function payStat(){var c=$('#payCnt');if(!c)return;c.dataset.sv=PAY.pending>0?'1':'';}
 function payPopClose(){var p=$('#payPop');p.hidden=true;p.innerHTML='';}
 function payPopOpen(mid,x,y){
   var r=findMember(mid);if(!r)return;var m=r.m,k=PAY.marks[payKey(m)]||{};
@@ -1544,8 +1546,17 @@ function payPopSave(){
   var p=$('#payPop'),r=findMember(p.dataset.mid);if(!r)return;var m=r.m,key=payKey(m);
   var v={r:$('#ppR').checked?1:0,p:$('#ppP').checked?1:0,to:$('#ppTo').value.trim(),note:$('#ppNote').value.trim(),name:m.name,org:r.u.name};
   var set={};set[key]=(v.r||v.p)?v:null;
-  auPost({action:'opSave',set:set}).then(function(d){PAY.marks=d.marks||PAY.marks;PAY.rev=d.rev;payPopClose();render();payCount();toast('저장함');})
-    .catch(function(e){if(e.auth)payLoginForm('로그인이 만료됨 — 다시 로그인');else toast('저장 못함: '+(e.message||e));});
+  /* 바로 반영·닫기 → 서버 저장은 뒤에서(실패하면 되돌리고 알림) */
+  var prev=PAY.marks[key];
+  if(set[key])PAY.marks[key]=Object.assign({},v,{by:'저장 중',at:''});else delete PAY.marks[key];
+  payPopClose();render();payCount();
+  PAY.pending=(PAY.pending||0)+1;payStat();
+  auPost({action:'opSave',set:set}).then(function(d){
+    PAY.pending--;if(d.marks){PAY.marks=d.marks;}PAY.rev=d.rev;render();payCount();payStat();
+  }).catch(function(e){
+    PAY.pending--;if(prev)PAY.marks[key]=prev;else delete PAY.marks[key];render();payCount();payStat();
+    if(e.auth)payLoginForm('로그인이 만료되어 '+m.name+' 저장 못함 — 다시 로그인 후 다시 표시');else toast(m.name+' 저장 못함: '+(e.message||e));
+  });
 }
 function payPrintList(){
   var rows=payRows().sort(function(a,b){return (b.k.p-a.k.p)||(b.k.r-a.k.r)||a.org.localeCompare(b.org,'ko')||rankIdx(a.m.rank)-rankIdx(b.m.rank);});
@@ -1926,7 +1937,7 @@ function bind(){
     e.stopPropagation();e.preventDefault();payPopOpen(mi.dataset.mid,e.clientX,e.clientY);
   },true);
   $('#payPop').addEventListener('click',function(e){var b=e.target.closest('[data-pp]');if(!b)return;if(b.dataset.pp==='save')payPopSave();else payPopClose();});
-  $('#payPop').addEventListener('keydown',function(e){if(e.key==='Enter'){e.preventDefault();payPopSave();}if(e.key==='Escape')payPopClose();});
+  $('#payPop').addEventListener('keydown',function(e){if(e.key==='Enter'&&!e.isComposing&&e.keyCode!==229){e.preventDefault();payPopSave();}if(e.key==='Escape')payPopClose();});
   document.addEventListener('mousedown',function(e){var p=$('#payPop');if(!p.hidden&&!p.contains(e.target)&&!e.target.closest('.card [data-mid]'))payPopClose();});
   $('#btnPay').onclick=payStart;
   $('#payDone').onclick=payStop;
