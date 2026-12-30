@@ -5,7 +5,7 @@
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <meta name="color-scheme" content="light">
 <meta name="org-count" content="100/107">
-<script>var ORG_VER='v18';</script>
+<script>var ORG_VER='v19';</script>
 <title>동방파스텍 전사 조직도</title>
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
@@ -1474,7 +1474,7 @@ function closeModal(){$('#modal').classList.remove('open');}
 /* ---------- 임금인상·진급 표시 (관리자 전용) ----------
    명단은 공개 GitHub·이 HTML·브라우저 저장소에 넣지 않음.
    매출분석 로그인 서버(orgpay.gs)에서 관리자 토큰으로만 받아 메모리에만 둠. */
-var PAY={on:false,only:false,marks:{},title:'',rev:null};
+var PAY={on:false,only:false,marks:{},title:'',rev:null,q:{},prev:{},names:{},busy:false,pending:0};
 var AU_URL_DEFAULT='https://script.google.com/macros/s/AKfycbxSlND4ZKOpxISNQMRdV2d-LA5YxXS1BDe0k2TXKq6g7Tfm6PZ1Rse3mp0Nm4ndZXZdiQ/exec';
 function auLs(k){try{var v=localStorage.getItem(k);return v?JSON.parse(v):null;}catch(e){return null;}}
 function auUrl(){try{return String(localStorage.getItem('dpt_auth_url')||AU_URL_DEFAULT).trim();}catch(e){return AU_URL_DEFAULT;}}
@@ -1484,7 +1484,16 @@ function auPost(payload){
   payload.key=auKey();var a=auNow();if(a&&!payload.token)payload.token=a.token;
   return fetch(auUrl(),{method:'POST',headers:{'Content-Type':'text/plain;charset=utf-8'},body:JSON.stringify(payload)})
     .then(function(r){return r.json();})
-    .then(function(d){if(d&&(d.error||d.ok===false)){var er=new Error(d.error||'서버 오류');er.auth=!!d.authError;er.denied=!!d.denied;throw er;}return d;});
+    .then(function(d){if(d&&(d.error||d.ok===false)){var er=new Error(d.error||'서버 오류');er.auth=!!d.authError;er.denied=!!d.denied;er.retry=!!d.retryable;er.retryMs=+d.retryAfterMs||0;throw er;}return d;});
+}
+/* 서버가 잠깐 바쁘거나(동시 요청) 로그인 확인이 순간 실패해도 바로 «로그인 창» 띄우지 않고 두 번 더 시도 */
+function auPostRetry(payload,n){
+  n=n||0;
+  return auPost(JSON.parse(JSON.stringify(payload))).catch(function(e){
+    var net=!e.auth&&!e.denied&&!e.retry&&/fetch|network|Failed|JSON/i.test(e.message||'');
+    if(n<2&&!e.denied&&(e.retry||e.auth||net)){return new Promise(function(r){setTimeout(r,e.retryMs||(1200*(n+1)));}).then(function(){return auPostRetry(payload,n+1);});}
+    throw e;
+  });
 }
 function payKey(m){return m.hubId?'h:'+m.hubId:'m:'+m.id;}
 function payMark(m){return PAY.on?PAY.marks[payKey(m)]||null:null;}
@@ -1530,7 +1539,7 @@ function payLdHide(ok){
 }
 function payLoad(){
   payLdShow('임금인상·진급 자료 불러오는 중');
-  auPost({action:'opGet'}).then(function(d){
+  auPostRetry({action:'opGet'}).then(function(d){
     payLdHide(true);
     PAY.marks=d.marks||{};PAY.title=d.title||'';PAY.rev=d.rev;PAY.on=true;
     document.body.classList.add('pay-on');$('#btnPay').hidden=false;$('#btnPay').classList.add('on');
@@ -1574,15 +1583,29 @@ function payPopSave(){
   var v={r:$('#ppR').checked?1:0,p:$('#ppP').checked?1:0,to:$('#ppTo').value.trim(),note:$('#ppNote').value.trim(),name:m.name,org:r.u.name};
   var set={};set[key]=(v.r||v.p)?v:null;
   /* 바로 반영·닫기 → 서버 저장은 뒤에서(실패하면 되돌리고 알림) */
-  var prev=PAY.marks[key];
+  if(!(key in PAY.prev))PAY.prev[key]=PAY.marks[key]||null;
+  PAY.names[key]=m.name;
   if(set[key])PAY.marks[key]=Object.assign({},v,{by:'저장 중',at:''});else delete PAY.marks[key];
-  payPopClose();render();payCount();
-  PAY.pending=(PAY.pending||0)+1;payStat();
-  auPost({action:'opSave',set:set}).then(function(d){
-    PAY.pending--;if(d.marks){PAY.marks=d.marks;}PAY.rev=d.rev;render();payCount();payStat();
+  PAY.q[key]=set[key];
+  payPopClose();render();payCount();payFlush();
+}
+/* 저장 줄: 한 번에 한 요청만 보내고, 그 사이 바뀐 것은 모아서 다음에 한 번에 보냄(동시 요청이 서버 로그인 확인을 막던 문제) */
+function payFlush(){
+  if(PAY.busy)return;var keys=Object.keys(PAY.q);if(!keys.length){payStat();return;}
+  var batch=PAY.q;PAY.q={};PAY.busy=true;PAY.pending=keys.length;payStat();
+  auPostRetry({action:'opSave',set:batch}).then(function(d){
+    PAY.busy=false;keys.forEach(function(k){if(!(k in PAY.q))delete PAY.prev[k];});
+    if(d.marks){PAY.marks=d.marks;Object.keys(PAY.q).forEach(function(k){if(PAY.q[k])PAY.marks[k]=Object.assign({},PAY.q[k],{by:'저장 중',at:''});else delete PAY.marks[k];});}
+    PAY.rev=d.rev;PAY.pending=0;render();payCount();payFlush();
   }).catch(function(e){
-    PAY.pending--;if(prev)PAY.marks[key]=prev;else delete PAY.marks[key];render();payCount();payStat();
-    if(e.auth)payLoginForm('로그인이 만료되어 '+m.name+' 저장 못함 — 다시 로그인 후 다시 표시');else toast(m.name+' 저장 못함: '+(e.message||e));
+    PAY.busy=false;PAY.pending=0;
+    var names=keys.map(function(k){return PAY.names[k]||k;});
+    keys.forEach(function(k){if(k in PAY.q)return;var pv=PAY.prev[k];if(pv)PAY.marks[k]=pv;else delete PAY.marks[k];delete PAY.prev[k];});
+    render();payCount();payStat();
+    var who=names.slice(0,3).join('·')+(names.length>3?' 외 '+(names.length-3)+'명':'');
+    if(e.auth&&!auNow())payLoginForm('로그인 시간이 끝나 '+who+' 저장 못함 — 다시 로그인 후 다시 표시');
+    else toast(who+' 저장 못함: '+(e.message||e)+' — 다시 표시해 주세요');
+    payFlush();
   });
 }
 function payPrintList(){
@@ -1971,7 +1994,7 @@ function bind(){
   $('#payOnly').onclick=function(){PAY.only=!PAY.only;this.classList.toggle('on',PAY.only);document.body.classList.toggle('pay-only',PAY.only);};
   $('#payPrintChart').onclick=function(){window.print();};
   $('#payPrintList').onclick=payPrintList;
-  $('#payTitle').onchange=function(){var v=this.value.trim();auPost({action:'opSave',set:{},title:v}).then(function(d){PAY.title=d.title||v;toast('기준 저장함');}).catch(function(e){toast('저장 못함: '+(e.message||e));});};
+  $('#payTitle').onchange=function(){var v=this.value.trim();auPostRetry({action:'opSave',set:{},title:v}).then(function(d){PAY.title=d.title||v;toast('기준 저장함');}).catch(function(e){toast('저장 못함: '+(e.message||e));});};
   tree.addEventListener('click',function(e){
     var fb=e.target.closest('[data-fold]');
     if(fb){e.stopPropagation();var id=fb.dataset.fold;if(ui.collapsed[id])delete ui.collapsed[id];else ui.collapsed[id]=true;saveUI();render();return;}
