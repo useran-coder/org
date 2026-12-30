@@ -5,7 +5,7 @@
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <meta name="color-scheme" content="light">
 <meta name="org-count" content="100/107">
-<script>var ORG_VER='v29';</script>
+<script>var ORG_VER='v30';</script>
 <title>동방파스텍 전사 조직도</title>
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
@@ -115,6 +115,7 @@ body.pay-on .payhint{display:flex}
 .payhint input{height:28px;border:1px solid #b7e4cc;border-radius:7px;padding:0 9px;font-size:12.5px;width:190px;background:#fff}
 .payhint #payCnt{font-weight:700}
 .payhint #payCnt[data-sv='1']::after{content:' · 저장 중…';font-weight:400;color:#3c7d5d}
+.payhint .paysync{font-size:11.5px;color:#5c8f74}
 .payhint .payhelp{color:#3c7d5d}
 .payhint .btn.on{background:#0d7a48;border-color:#0d7a48;color:#fff}
 body.pay-on .card [data-mid]{cursor:pointer}
@@ -588,7 +589,7 @@ body.work #viewport{background-image:radial-gradient(#ded3f3 1px,transparent 1px
 <div class="payhint">
   <b>임금인상·진급 표시</b>
   <input id="payTitle" type="text" maxlength="60" placeholder="기준 (예: 2027년 1월 시행)" aria-label="기준">
-  <span id="payCnt"></span>
+  <span id="payCnt"></span><span id="paySync" class="paysync"></span>
   <span class="payhelp">이름을 누르면 표시·해제 · 관리자만 보임(서버 보관, 공개 파일에는 없음)</span>
   <span class="sp"></span>
   <button class="btn sm" id="payOnly" type="button" title="표시된 사람이 있는 조직만 부각">표시만 부각</button>
@@ -1663,8 +1664,10 @@ function payFetch(){
   var t0=Date.now();
   PAY.loadP=auPostRetry({action:'opGet',rev:PAY.loaded?PAY.rev:''}).then(function(d){
     PAY.loadP=null;
-    if(!d.unchanged){PAY.marks=d.marks||{};PAY.title=d.title||'';PAY.rev=d.rev;}
-    PAY.loaded=true;PAY.at=Date.now();
+    var saving=PAY.busy||Object.keys(PAY.q).length>0;      /* 이 PC 저장이 끝나기 전엔 받은 값으로 덮지 않음(다음 확인 때 반영) */
+    d.applied=false;
+    if(!d.unchanged&&!saving){PAY.marks=d.marks||{};PAY.title=d.title||'';PAY.rev=d.rev;d.applied=true;}
+    PAY.loaded=true;PAY.at=Date.now();PAY.syncAt=new Date();paySyncStat();
     try{localStorage.setItem('org_pay_ms',String(Date.now()-t0));}catch(e){}
     return d;
   },function(e){PAY.loadP=null;throw e;});
@@ -1685,7 +1688,7 @@ function payFail(e){
 function payLoad(){
   if(PAY.loaded){                       /* 이미 받아 둔 자료 → 바로 표시, 뒤에서 바뀐 것만 확인 */
     payShow();
-    if(!PAY.loadP&&Date.now()-(PAY.at||0)>30000)payFetch().then(function(d){if(PAY.on&&!d.unchanged){$('#payTitle').value=PAY.title;render();payCount();}}).catch(function(){});
+    paySync();                           /* 다른 PC 에서 바뀐 것 바로 확인(바뀐 게 없으면 rev 만 오감) */
     return;
   }
   payLdShow('임금인상·진급 자료 불러오는 중');
@@ -1706,6 +1709,17 @@ function payRows(){
 function payCount(){var r=payRows(),nr=0,np=0;r.forEach(function(x){if(x.k.r)nr++;if(x.k.p)np++;});
   var gone=Object.keys(PAY.marks).length-r.length;
   $('#payCnt').textContent='인상 '+nr+'명 · 진급 '+np+'명'+(gone>0?' · 조직도에 없는 '+gone+'명':'');}
+/* 다른 PC 와 동기화: 켜져 있는 동안 20초마다·창으로 돌아올 때 rev 확인 → 바뀌면 다시 그림 */
+var paySyncT=0;
+function paySync(){
+  if(!PAY.on||PAY.loadP||PAY.busy||Object.keys(PAY.q).length)return;
+  var pp=$('#payPop');if(pp&&!pp.hidden)return;           /* 표시 창 열려 있으면 다음에 */
+  payFetch().then(function(d){if(PAY.on&&d.applied){if(document.activeElement!==$('#payTitle'))$('#payTitle').value=PAY.title;render();payCount();toast('다른 PC 변경 반영됨');}}).catch(function(){});
+}
+function paySyncStat(){var c=$('#paySync');if(!c||!PAY.syncAt)return;var t=PAY.syncAt;c.textContent='동기화 '+String(t.getHours()).padStart(2,'0')+':'+String(t.getMinutes()).padStart(2,'0')+':'+String(t.getSeconds()).padStart(2,'0');c.title='서버 자료 번호 '+PAY.rev+' · 켜져 있는 동안 20초마다 다른 PC 변경 확인';}
+setInterval(function(){if(PAY.on&&!document.hidden)paySync();},20000);
+document.addEventListener('visibilitychange',function(){if(!document.hidden)paySync();});
+window.addEventListener('focus',function(){paySync();});
 function payStat(){var c=$('#payCnt');if(!c)return;c.dataset.sv=PAY.pending>0?'1':'';}
 function payPopClose(){var p=$('#payPop');p.hidden=true;p.innerHTML='';}
 function payPopOpen(mid,x,y){
