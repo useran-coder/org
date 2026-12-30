@@ -5,7 +5,7 @@
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <meta name="color-scheme" content="light">
 <meta name="org-count" content="100/107">
-<script>var ORG_VER='v24';</script>
+<script>var ORG_VER='v25';</script>
 <title>동방파스텍 전사 조직도</title>
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
@@ -1007,6 +1007,8 @@ function colorOf(id){var p=pathTo(id);for(var i=p.length-1;i>=0;i--)if(p[i].colo
 function hasQuota(u){return u.quota!==null&&u.quota!==undefined&&u.quota!=='';}
 function ownCount(u){return u.members.filter(function(m){return !m.concurrent;}).length;}
 function totals(u){var cur=ownCount(u),q=hasQuota(u)?+u.quota:0,hq=hasQuota(u);u.children.forEach(function(c){var t=totals(c);cur+=t.cur;q+=t.q;hq=hq||t.hasQ;});return {cur:cur,q:q,hasQ:hq};}
+/* 화면에 보이는 조직만 센 인원(부문·본부 골라 보기로 숨긴 조직 HIDE 제외) — 카드 숫자용 */
+function visTotals(u){var cur=ownCount(u),q=hasQuota(u)?+u.quota:0,hq=hasQuota(u);u.children.forEach(function(c){if(HIDE[c.id])return;var t=visTotals(c);cur+=t.cur;q+=t.q;hq=hq||t.hasQ;});return {cur:cur,q:q,hasQ:hq};}
 function descCount(u){var n=0;walk(u,function(){n++;});return n-1;}
 function divisions(all){var out=[];walk(data.root,function(u,p){if(p&&p.type==='임원'&&u.type!=='임원'&&(all||!u.staff))out.push(u);});return out;}
 function isDivision(u){return divisions().some(function(d){return d.id===u.id;});}
@@ -1071,7 +1073,7 @@ function divSelected(id){return multiSel.length?multiSel.indexOf(id)>=0:ui.view=
 var vacFocus=false; // «공석» 보기: 공석 있는 카드만 부각(저장 안 함)
 function vacSeats(u){var lead=u.members.some(function(m){return m.lead;}),n=0,vac=hasQuota(u)?(+u.quota)-ownCount(u):0;if(!lead&&u.type!=='부문'&&u.type!=='임원'){n=1;vac-=1;}return n+Math.max(0,vac);}
 function cardHTML(u,color,nkids,collapsed){
-  var lv=LEVEL[u.type]||'line', t=totals(u);
+  var lv=LEVEL[u.type]||'line', t=visTotals(u);
   var lead=null; u.members.forEach(function(m){if(m.lead&&!lead)lead=m;});
   var others=u.members.filter(function(m){return m!==lead;});
   var dragU=editMode&&u!==data.root?' draggable="true"':'', dragM=(editMode||workMode)?' draggable="true"':'';
@@ -1099,6 +1101,7 @@ function cardHTML(u,color,nkids,collapsed){
   if(t.hasQ){
     var k=t.cur<t.q?'lack':t.cur>t.q?'over':'';
     var tip='현원 '+t.cur+'명 / 정원 '+t.q+'명'+(t.cur<t.q?' · '+(t.q-t.cur)+'명 부족':t.cur>t.q?' · '+(t.cur-t.q)+'명 초과':'');
+    if(u.children.some(function(c){return HIDE[c.id];})){var all=totals(u);tip='보이는 조직만 · '+tip+' (전체 '+all.cur+'/'+all.q+')';}
     cnt='<span class="cnt '+k+'" title="'+tip+'">'+t.cur+'<i>/</i>'+t.q+'</span>';
   } else cnt='<span class="cnt" title="현원 '+t.cur+'명 (정원 미입력)">'+t.cur+'명</span>';
   if(inn.length||out.length) cnt+='<em class="tag work" title="업무상 파견 — 들어온 사람 '+inn.length+'명, 나간 사람 '+out.length+'명">파견 '+(inn.length?'+'+inn.length:'')+(inn.length&&out.length?' ':'')+(out.length?'−'+out.length:'')+'</em>';
