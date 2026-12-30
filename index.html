@@ -5,7 +5,7 @@
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <meta name="color-scheme" content="light">
 <meta name="org-count" content="100/107">
-<script>var ORG_VER='v31';</script>
+<script>var ORG_VER='v32';</script>
 <title>동방파스텍 전사 조직도</title>
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
@@ -108,6 +108,7 @@ body.vac-focus .card.has-vac .vacant,body.vac-focus .card.has-vac .mem li.vac{ba
 .mem li.paymk>.n,.c-lead:has(>.tag.pay-r,>.tag.pay-p)>b{background:#fde68a;border-radius:3px;padding:0 3px;margin:0 -3px}
 .pname:has(.tag.pay-r,.tag.pay-p){color:#fde68a}
 @media print{.tag.pay-r,.tag.pay-p{-webkit-print-color-adjust:exact;print-color-adjust:exact}}
+.btn.empbtn.on{background:#0f766e;border-color:#0f766e;color:#fff}
 .btn.paybtn.on{background:#0d7a48;border-color:#0d7a48;color:#fff}
 .payhint{display:none;align-items:center;gap:10px;padding:7px 24px;background:#eefaf3;border-bottom:1px solid #c8ead8;font-size:12.5px;color:#0b5a37;flex-wrap:wrap}
 body.pay-on .payhint{display:flex}
@@ -590,6 +591,7 @@ body.work #viewport{background-image:radial-gradient(#ded3f3 1px,transparent 1px
   <label class="switch"><input type="checkbox" id="tgHireDates" role="switch" aria-label="입사일"> 입사일</label>
   <span class="vsep"></span>
   <button class="btn sm" id="btnWork" type="button" title="업무상 파견 이동">업무이동</button>
+  <button class="btn sm empbtn" id="btnEmp" type="button" title="관리자 전용 · 외국인근로자·산업체·P-TECH 등록" hidden>고용구분</button>
   <button class="btn sm paybtn" id="btnPay" type="button" title="관리자 전용 · 임금인상자·진급자 표시" hidden>인상·진급</button>
   <button class="btn sm editonly" id="btnUndo" type="button" title="되돌리기 (Ctrl+Z)" disabled>↶ 되돌리기</button>
   <button class="btn sm editonly" id="btnRedo" type="button" title="다시 실행 (Ctrl+Y)" disabled>↷ 다시 실행</button>
@@ -1677,12 +1679,12 @@ function empStart(){
 }
 function empEditOn(){
   if(PAY.on)payStop();
-  EMP.edit=true;document.body.classList.add('emp-on');
+  EMP.edit=true;document.body.classList.add('emp-on');$('#btnEmp').hidden=false;$('#btnEmp').classList.add('on');
   if(!ui.members){ui.members=true;$('#tgMembers').checked=true;}
   render();empCount();
   empFetch(true).catch(function(e){if(EMP.noServer)toast('서버에 orgpay.gs op-v4 설치가 필요함');else if(e.auth)payLoginForm('로그인이 만료됨 — 다시 로그인',{after:empEditOn,adminMsg:'고용구분 등록은 관리자만 가능'});else toast('고용구분 불러오지 못함: '+(e.message||e));});
 }
-function empStop(){EMP.edit=false;document.body.classList.remove('emp-on');empPopClose();render();}
+function empStop(){EMP.edit=false;document.body.classList.remove('emp-on');$('#btnEmp').classList.remove('on');empPopClose();render();}
 function empCount(){var c=$('#empCnt');if(!c)return;var n={},tot=0;walk(data.root,function(u){u.members.forEach(function(m){if(m.concurrent)return;var e=empOf(m);if(e&&EMP_T[e.t]){n[e.t]=(n[e.t]||0)+1;tot++;}});});
   c.textContent=tot?Object.keys(EMP_T).filter(function(k){return n[k];}).map(function(k){return EMP_T[k].b+' '+n[k]+'명';}).join(' · '):'등록 없음';c.dataset.sv=EMP.busy||Object.keys(EMP.q).length?'1':'';}
 function empPopClose(){var p=$('#empPop');if(p){p.hidden=true;p.innerHTML='';}}
@@ -1833,7 +1835,7 @@ function payLoad(){
 }
 function payPrefetch(){
   var a=auNow();if(!a||a.role!=='admin')return;
-  $('#btnPay').hidden=false;
+  $('#btnPay').hidden=false;$('#btnEmp').hidden=false;
   payFetch().catch(function(){});
 }
 function payStop(){PAY.on=false;PAY.only=false;document.body.classList.remove('pay-on','pay-only');$('#btnPay').classList.remove('on');$('#payOnly').classList.remove('on');payPopClose();render();}
@@ -2295,6 +2297,7 @@ function bind(){
   $('#payPop').addEventListener('keydown',function(e){if(e.key==='Enter'&&!e.isComposing&&e.keyCode!==229){e.preventDefault();payPopSave();}if(e.key==='Escape')payPopClose();});
   document.addEventListener('mousedown',function(e){var p=$('#payPop');if(!p.hidden&&!p.contains(e.target)&&!e.target.closest('.card [data-mid]'))payPopClose();});
   $('#btnPay').onclick=payStart;
+  $('#btnEmp').onclick=empStart;
   $('#payDone').onclick=payStop;
   $('#payOnly').onclick=function(){PAY.only=!PAY.only;this.classList.toggle('on',PAY.only);document.body.classList.toggle('pay-only',PAY.only);};
   $('#payPrintChart').onclick=function(){window.print();};
