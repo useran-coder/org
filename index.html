@@ -5,7 +5,7 @@
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <meta name="color-scheme" content="light">
 <meta name="org-count" content="100/107">
-<script>var ORG_VER='v14';</script>
+<script>var ORG_VER='v15';</script>
 <title>동방파스텍 전사 조직도</title>
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
@@ -83,6 +83,35 @@ body.vac-focus #wires{opacity:.35}
 body.vac-focus .card.has-vac{box-shadow:0 0 0 2px var(--brand),0 6px 18px rgba(214,40,57,.22);z-index:2}
 body.vac-focus .card.has-vac .vacant,body.vac-focus .card.has-vac .mem li.vac{background:#ffe3e6;border-radius:4px;padding:1px 5px}
 .vsep{width:1px;height:22px;background:var(--line)}
+/* 임금인상·진급 (관리자) */
+.tag.pay-r{background:#fff1dc;color:#b45309;border-color:#f6d7a8}
+.tag.pay-p{background:#e3f6ec;color:#0d7a48;border-color:#b7e4cc}
+.mem li.paymk{background:#fffbea}
+.btn.paybtn.on{background:#0d7a48;border-color:#0d7a48;color:#fff}
+.payhint{display:none;align-items:center;gap:10px;padding:7px 24px;background:#eefaf3;border-bottom:1px solid #c8ead8;font-size:12.5px;color:#0b5a37;flex-wrap:wrap}
+body.pay-on .payhint{display:flex}
+.payhint b{color:#08452a}
+.payhint input{height:28px;border:1px solid #b7e4cc;border-radius:7px;padding:0 9px;font-size:12.5px;width:190px;background:#fff}
+.payhint #payCnt{font-weight:700}
+.payhint .payhelp{color:#3c7d5d}
+.payhint .btn.on{background:#0d7a48;border-color:#0d7a48;color:#fff}
+body.pay-on .card [data-mid]{cursor:pointer}
+body.pay-on .card [data-mid]:hover{background:#e3f6ec;border-radius:5px}
+body.pay-only .card:not(:has(.tag.pay-r,.tag.pay-p)){opacity:.25;filter:grayscale(1)}
+body.pay-only #wires{opacity:.35}
+#payPop{position:fixed;z-index:60;width:270px;background:#fff;border:1px solid var(--line-2);border-radius:10px;box-shadow:0 12px 32px rgba(16,24,40,.18);padding:12px 14px;font-size:13px}
+#payPop h4{margin:0 0 2px;font-size:14px}
+#payPop .pp-sub{font-size:11.5px;color:var(--ink-3);margin-bottom:10px}
+#payPop label{display:flex;align-items:center;gap:7px;margin:6px 0}
+#payPop input[type=text]{flex:1;height:28px;border:1px solid var(--line-2);border-radius:6px;padding:0 8px;font-size:12.5px;min-width:0}
+#payPop .pp-btns{display:flex;gap:6px;justify-content:flex-end;margin-top:10px}
+#payPrint{display:none}
+body.print-pay #payPrint{display:block;padding:0 4px}
+#payPrint h2{margin:4px 0 8px;font-size:17px}
+#payPrint table{width:100%;border-collapse:collapse;font-size:11.5px}
+#payPrint th,#payPrint td{border:1px solid #c9d1d8;padding:4px 6px;text-align:left}
+#payPrint th{background:#f2f4f6}
+#payPrint .pp-sum{font-size:12px;margin:0 0 6px;color:#3d4852}
 .sp{flex:1}
 .switch{display:inline-flex;align-items:center;gap:8px;font-size:12.5px;color:var(--ink-2);cursor:pointer;user-select:none}
 .switch input{appearance:none;width:32px;height:18px;border-radius:999px;background:var(--line-2);position:relative;margin:0;cursor:pointer;transition:background .15s}
@@ -393,13 +422,18 @@ body.work #viewport{background-image:radial-gradient(#ded3f3 1px,transparent 1px
 
 /* ---------- 인쇄 ---------- */
 @page{size:A3 landscape;margin:8mm}
+@page{size:A4 landscape;margin:7mm}
 @media print{
   *{-webkit-print-color-adjust:exact;print-color-adjust:exact}
   html,body{height:auto;overflow:visible;background:#fff}
   .actions,.viewbar,.edithint,.legend,.zoombox,#drawer,#modal,#toast,.fold{display:none!important}
-  .top{border:0;padding:0 0 10px}
-  .canvas{display:block}
-  #viewport{overflow:visible;background:none!important}
+  .top{border:0;padding:0 0 8px;flex-wrap:nowrap;gap:12px}
+  .canvas{display:block;flex:none}
+  #viewport{overflow:hidden!important;background:none!important;flex:none}
+  html,body{display:block!important;height:auto!important;overflow:visible!important}
+  .workhint,.payhint,#payPop,.kpis{display:none!important}
+  body.print-pay .canvas{display:none!important}
+  body:not(.print-pay) #payPrint{display:none!important}
   .card{box-shadow:none!important}
   .card.sel{outline:0}
   .card.hit{box-shadow:none!important}
@@ -467,7 +501,9 @@ body.work #viewport{background-image:radial-gradient(#ded3f3 1px,transparent 1px
       <div class="pop">
         <button type="button" data-file="hub">HUB 조직도에서 가져오기 <small>최신 인사</small></button>
         <hr>
-        <button type="button" data-file="print">인쇄 / PDF 저장 <small>A3 가로</small></button>
+        <button type="button" data-file="pay">임금인상·진급 표시 <small>관리자</small></button>
+        <hr>
+        <button type="button" data-file="print">인쇄 / PDF 저장 <small>A4 가로 한 장</small></button>
         <button type="button" data-file="png">이미지(PNG) 저장</button>
         <button type="button" data-file="csv">구성원 명단 엑셀(CSV)</button>
         <hr>
@@ -490,6 +526,7 @@ body.work #viewport{background-image:radial-gradient(#ded3f3 1px,transparent 1px
   <label class="switch"><input type="checkbox" id="tgHireDates" role="switch" aria-label="입사일"> 입사일</label>
   <span class="vsep"></span>
   <button class="btn sm" id="btnWork" type="button" title="업무상 파견 이동">업무이동</button>
+  <button class="btn sm paybtn" id="btnPay" type="button" title="관리자 전용 · 임금인상자·진급자 표시" hidden>인상·진급</button>
   <button class="btn sm editonly" id="btnUndo" type="button" title="되돌리기 (Ctrl+Z)" disabled>↶ 되돌리기</button>
   <button class="btn sm editonly" id="btnRedo" type="button" title="다시 실행 (Ctrl+Y)" disabled>↷ 다시 실행</button>
   <button id="ghStatus" type="button" title="GitHub 자동 업로드 설정"><i></i><span></span></button>
@@ -509,6 +546,19 @@ body.work #viewport{background-image:radial-gradient(#ded3f3 1px,transparent 1px
   <button class="btn sm danger" id="btnWorkReset" type="button">복원</button>
   <button class="btn sm primary" id="btnWorkDone" type="button">끝내기</button>
 </div>
+<div class="payhint">
+  <b>임금인상·진급 표시</b>
+  <input id="payTitle" type="text" maxlength="60" placeholder="기준 (예: 2027년 1월 시행)" aria-label="기준">
+  <span id="payCnt"></span>
+  <span class="payhelp">이름을 누르면 표시·해제 · 관리자만 보임(서버 보관, 공개 파일에는 없음)</span>
+  <span class="sp"></span>
+  <button class="btn sm" id="payOnly" type="button" title="표시된 사람이 있는 조직만 부각">표시만 부각</button>
+  <button class="btn sm" id="payPrintChart" type="button">조직도 인쇄(표시 포함)</button>
+  <button class="btn sm" id="payPrintList" type="button">명단 인쇄</button>
+  <button class="btn sm primary" id="payDone" type="button">끝내기</button>
+</div>
+<div id="payPop" hidden></div>
+<section id="payPrint"></section>
 <div class="canvas">
   <main id="viewport" aria-label="조직도">
     <div id="sizer"><div id="stage"><svg id="wires" aria-hidden="true"></svg><div id="tree"></div></div></div>
@@ -907,7 +957,8 @@ function leadSub(u,m){var parts=[];if(m.rank)parts.push(m.rank);if(m.duty&&(m.du
 /* ---------- 그리기 ---------- */
 function render(){
   workIndex();
-  var root=data.root;
+  var root=data.root;HIDE={};
+  if(multiSel.length){multiSel=multiSel.filter(function(id){return !!find(id);});divisions(true).forEach(function(d){if(multiSel.indexOf(d.id)<0)HIDE[d.id]=1;});}
   if(ui.view&&ui.view!=='all'){var f=find(ui.view);if(f)root=f.u;else ui.view='all';}
   var inh=root===data.root?'#5b6770':colorOf(root.id);
   $('#tree').innerHTML=nodeHTML(root,inh);
@@ -920,6 +971,7 @@ function nodeHTML(u,inh){
   var staff=[],stack=[],row=[];
   if(!collapsed){
     kids.forEach(function(c){
+      if(HIDE[c.id])return;
       if(c.staff){staff.push(c);return;}
       var mode=u.layout||'auto';
       if(mode==='stack')stack.push(c);
@@ -950,6 +1002,7 @@ function hireDateHTML(m){
   var d=staffHireDate(m),tenure=d?staffTenureYearsDays(d,today()):'';
   return '<small class="hire-date">입사 '+esc(d||'미등록')+(tenure?' ('+esc(tenure)+')':'')+'</small>';
 }
+var multiSel=[],HIDE={}; // Ctrl+클릭으로 고른 본부(저장 안 함)
 var vacFocus=false; // «공석» 보기: 공석 있는 카드만 부각(저장 안 함)
 function vacSeats(u){var lead=u.members.some(function(m){return m.lead;}),n=0,vac=hasQuota(u)?(+u.quota)-ownCount(u):0;if(!lead&&u.type!=='부문'&&u.type!=='임원'){n=1;vac-=1;}return n+Math.max(0,vac);}
 function cardHTML(u,color,nkids,collapsed){
@@ -967,7 +1020,7 @@ function cardHTML(u,color,nkids,collapsed){
   if(!showMem&&vacFocus&&vac>0)mem='<ul class="mem"><li class="vac">공석 '+vac+'</li></ul>';
   if(showMem&&(others.length||vac>0||out.length)){
     mem='<ul class="mem">'+others.map(function(m){
-      return '<li class="'+(m.workFrom?'wk':'')+'" data-mid="'+m.id+'"'+dragM+'><span class="n">'+esc(m.name||'(이름 없음)')+'</span><span class="r">'+esc(m.rank)+'</span>'+(m.duty&&!m.workFrom?'<span class="d">'+esc(m.duty)+'</span>':'')+(m.concurrent?'<em class="tag">겸직</em>':'')+(m.workFrom?'<em class="tag work">파견 ← '+esc(UNAME[m.workFrom]||'')+'</em>':'')+hireDateHTML(m)+'</li>';
+      return '<li class="'+(m.workFrom?'wk':'')+(payMark(m)?' paymk':'')+'" data-mid="'+m.id+'"'+dragM+'><span class="n">'+esc(m.name||'(이름 없음)')+'</span><span class="r">'+esc(m.rank)+'</span>'+(m.duty&&!m.workFrom?'<span class="d">'+esc(m.duty)+'</span>':'')+(m.concurrent?'<em class="tag">겸직</em>':'')+(m.workFrom?'<em class="tag work">파견 ← '+esc(UNAME[m.workFrom]||'')+'</em>':'')+payTags(m)+hireDateHTML(m)+'</li>';
     }).join('')+out.map(function(x){
       return '<li class="ghost" title="업무상 파견 나감'+(x.m.workAt?' · '+esc(x.m.workAt):'')+'"><span class="n">'+esc(x.m.name||'')+'</span><span class="r">'+esc(x.m.rank)+'</span><span class="d">→ '+esc(x.to.name)+'</span>'+hireDateHTML(x.m)+'</li>';
     }).join('')+(vac>0?'<li class="vac">공석 '+vac+'</li>':'')+'</ul>';
@@ -975,7 +1028,7 @@ function cardHTML(u,color,nkids,collapsed){
   var fold=nkids?'<button class="fold" type="button" data-fold="'+u.id+'" title="'+(collapsed?'하위 조직 펼치기':'하위 조직 접기')+'">'+(collapsed?'+'+descCount(u):'−')+'</button>':'';
   if(lv==='exec'){
     return '<div class="'+cls+'"'+attrs+'><div class="role">'+esc(u.name)+'</div>'+
-      (lead?'<div class="pname" data-mid="'+lead.id+'"'+dragM+'>'+esc(lead.name)+hireDateHTML(lead)+'</div>'+(lead.duty?'<div class="psub">'+esc(lead.duty)+'</div>':''):'<div class="vacant">공석</div>')+mem+fold+'</div>';
+      (lead?'<div class="pname" data-mid="'+lead.id+'"'+dragM+'>'+esc(lead.name)+payTags(lead)+hireDateHTML(lead)+'</div>'+(lead.duty?'<div class="psub">'+esc(lead.duty)+'</div>':''):'<div class="vacant">공석</div>')+mem+fold+'</div>';
   }
   var cnt;
   if(t.hasQ){
@@ -985,7 +1038,7 @@ function cardHTML(u,color,nkids,collapsed){
   } else cnt='<span class="cnt" title="현원 '+t.cur+'명 (정원 미입력)">'+t.cur+'명</span>';
   if(inn.length||out.length) cnt+='<em class="tag work" title="업무상 파견 — 들어온 사람 '+inn.length+'명, 나간 사람 '+out.length+'명">파견 '+(inn.length?'+'+inn.length:'')+(inn.length&&out.length?' ':'')+(out.length?'−'+out.length:'')+'</em>';
   var leadH='';
-  if(lead) leadH='<div class="c-lead" data-mid="'+lead.id+'"'+dragM+'><b>'+esc(lead.name||'(이름 없음)')+'</b><span>'+esc(leadSub(u,lead))+'</span>'+(lead.concurrent?'<em class="tag">겸직</em>':'')+(lead.workFrom?'<em class="tag work">파견 ← '+esc(UNAME[lead.workFrom]||'')+'</em>':'')+hireDateHTML(lead)+'</div>';
+  if(lead) leadH='<div class="c-lead" data-mid="'+lead.id+'"'+dragM+'><b>'+esc(lead.name||'(이름 없음)')+'</b><span>'+esc(leadSub(u,lead))+'</span>'+(lead.concurrent?'<em class="tag">겸직</em>':'')+(lead.workFrom?'<em class="tag work">파견 ← '+esc(UNAME[lead.workFrom]||'')+'</em>':'')+payTags(lead)+hireDateHTML(lead)+'</div>';
   else if(u.type!=='부문') leadH='<div class="c-lead"><span class="vacant">'+(LEAD_LABEL[u.type]||'책임자')+' 공석</span></div>';
   return '<div class="'+cls+'"'+attrs+'><div class="c-top"><span class="c-name">'+esc(u.name)+'</span>'+cnt+'</div>'+leadH+mem+fold+'</div>';
 }
@@ -1053,13 +1106,13 @@ function renderHeader(){
   $('#title').textContent=data.title||'전사 조직도';
 }
 function renderChips(){
-  var divs=divisions(), allOpen=ui.view==='all'&&!Object.keys(ui.collapsed).some(function(k){return ui.collapsed[k];});
-  var topOnly=ui.view==='all'&&divs.filter(function(d){return d.children.length;}).every(function(d){return ui.collapsed[d.id];});
+  var divs=divisions(), allOpen=!multiSel.length&&ui.view==='all'&&!Object.keys(ui.collapsed).some(function(k){return ui.collapsed[k];});
+  var topOnly=!multiSel.length&&ui.view==='all'&&divs.filter(function(d){return d.children.length;}).every(function(d){return ui.collapsed[d.id];});
   var h='<button class="chip'+(allOpen?' on':'')+'" data-chip="all" type="button">전체 펼치기</button>';
   h+='<button class="chip'+(topOnly&&!allOpen?' on':'')+'" data-chip="top" type="button">본부만</button>';
   divs.forEach(function(d){
     var c=d.color||colorOf(d.id);
-    h+='<button class="chip'+(ui.view===d.id?' on':'')+'" data-chip="'+d.id+'" style="--c:'+esc(c)+'" type="button"><span class="dot"></span>'+esc(d.name)+' <em>'+totals(d).cur+'</em></button>';
+    h+='<button class="chip'+((multiSel.length?multiSel.indexOf(d.id)>=0:ui.view===d.id)?' on':'')+'" data-chip="'+d.id+'" title="누르면 이 본부만 · Ctrl+클릭으로 여러 본부 골라 보기" style="--c:'+esc(c)+'" type="button"><span class="dot"></span>'+esc(d.name)+' <em>'+totals(d).cur+'</em></button>';
   });
   var vN=0,vU=0;walk(data.root,function(u){var n=vacSeats(u);if(n){vN+=n;vU++;}});
   h+='<button class="chip vacchip'+(vacFocus?' on':'')+'" data-chip="vac" type="button" title="공석 있는 조직 '+vU+'곳만 부각해서 보기"><span class="dot"></span>공석 <em>'+vN+'</em></button>';
@@ -1088,6 +1141,7 @@ function ensureVisible(id){
   var p=pathTo(id);
   p.slice(0,-1).forEach(function(u){delete ui.collapsed[u.id];});
   if(ui.view!=='all'&&!p.some(function(u){return u.id===ui.view;}))ui.view='all';
+  if(multiSel.length&&p.some(function(u){return HIDE[u.id];}))multiSel=[];
 }
 function scrollToCard(id){
   var el=$('.card[data-id="'+id+'"]');if(!el)return;
@@ -1402,6 +1456,104 @@ function renderKDetail(){
   box.innerHTML=h;
 }
 function closeModal(){$('#modal').classList.remove('open');}
+
+/* ---------- 임금인상·진급 표시 (관리자 전용) ----------
+   명단은 공개 GitHub·이 HTML·브라우저 저장소에 넣지 않음.
+   매출분석 로그인 서버(orgpay.gs)에서 관리자 토큰으로만 받아 메모리에만 둠. */
+var PAY={on:false,only:false,marks:{},title:'',rev:null};
+var AU_URL_DEFAULT='https://script.google.com/macros/s/AKfycbxSlND4ZKOpxISNQMRdV2d-LA5YxXS1BDe0k2TXKq6g7Tfm6PZ1Rse3mp0Nm4ndZXZdiQ/exec';
+function auLs(k){try{var v=localStorage.getItem(k);return v?JSON.parse(v):null;}catch(e){return null;}}
+function auUrl(){try{return String(localStorage.getItem('dpt_auth_url')||AU_URL_DEFAULT).trim();}catch(e){return AU_URL_DEFAULT;}}
+function auKey(){try{return String(localStorage.getItem('dpt_auth_key')||localStorage.getItem('dpt_sync_key')||'').trim();}catch(e){return '';}}
+function auNow(){var a=auLs('dpt_auth_v1');return a&&a.token&&a.exp&&Date.now()<a.exp?a:null;}
+function auPost(payload){
+  payload.key=auKey();var a=auNow();if(a&&!payload.token)payload.token=a.token;
+  return fetch(auUrl(),{method:'POST',headers:{'Content-Type':'text/plain;charset=utf-8'},body:JSON.stringify(payload)})
+    .then(function(r){return r.json();})
+    .then(function(d){if(d&&(d.error||d.ok===false)){var er=new Error(d.error||'서버 오류');er.auth=!!d.authError;er.denied=!!d.denied;throw er;}return d;});
+}
+function payKey(m){return m.hubId?'h:'+m.hubId:'m:'+m.id;}
+function payMark(m){return PAY.on?PAY.marks[payKey(m)]||null:null;}
+function payTags(m){var k=payMark(m);if(!k)return '';return (k.r?'<em class="tag pay-r" title="임금인상">인상</em>':'')+(k.p?'<em class="tag pay-p" title="진급">진급'+(k.to?'→'+esc(k.to):'')+'</em>':'');}
+function payStart(){
+  if(PAY.on){payStop();return;}
+  var a=auNow();
+  if(a&&a.role==='admin'){payLoad();return;}
+  if(a&&a.role!=='admin'){toast('관리자 계정만 볼 수 있음 (지금: '+(a.name||a.id)+')');}
+  payLoginForm();
+}
+function payLoginForm(msg){
+  var h='<button class="x" data-close="1" title="닫기 (Esc)">✕</button><h2>관리자 로그인</h2><p class="sub">매출분석도구와 같은 계정 · 관리자만 임금인상·진급 표시를 볼 수 있음</p>';
+  h+='<form id="payLogin" class="ghform"><label>아이디<input type="text" id="plId" autocomplete="username"></label><label>비밀번호<input type="password" id="plPw" autocomplete="current-password"></label>';
+  h+='<div class="btns"><button class="btn primary" type="submit">로그인</button></div><div id="plMsg" class="ghmsg err">'+esc(msg||'')+'</div></form>';
+  $('#mpanel').innerHTML=h;$('#modal').classList.add('open');setTimeout(function(){var i=$('#plId');if(i)i.focus();},30);
+  $('#payLogin').onsubmit=function(ev){
+    ev.preventDefault();var id=$('#plId').value.trim(),pw=$('#plPw').value;if(!id||!pw)return;
+    $('#plMsg').textContent='확인 중…';
+    auPost({action:'auLogin',id:id,pw:pw}).then(function(d){
+      if(!d||!d.token||!d.user)throw new Error('로그인 실패');
+      if(d.skey){try{localStorage.setItem('dpt_auth_key',String(d.skey).trim());}catch(e){}}
+      try{localStorage.setItem('dpt_auth_v1',JSON.stringify({token:d.token,id:d.user.id,name:d.user.name,role:d.user.role,exp:d.exp}));}catch(e){}
+      if(d.user.role!=='admin'){$('#plMsg').textContent='관리자 계정이 아님 — 임금인상·진급은 관리자만 볼 수 있음';return;}
+      closeModal();payLoad();
+    }).catch(function(e){$('#plMsg').textContent=e.message||String(e);});
+  };
+}
+function payLoad(){
+  toast('임금인상·진급 자료 불러오는 중…');
+  auPost({action:'opGet'}).then(function(d){
+    PAY.marks=d.marks||{};PAY.title=d.title||'';PAY.rev=d.rev;PAY.on=true;
+    document.body.classList.add('pay-on');$('#btnPay').hidden=false;$('#btnPay').classList.add('on');
+    $('#payTitle').value=PAY.title;if(!ui.members){ui.members=true;$('#tgMembers').checked=true;}
+    render();payCount();
+  }).catch(function(e){
+    if(e.auth){payLoginForm('로그인이 만료됨 — 다시 로그인');return;}
+    if(e.denied){payLoginForm('관리자 계정만 볼 수 있음');return;}
+    if(/action|지원하지|Unknown|알 수 없는/i.test(e.message||''))toast('서버에 orgpay.gs 설치가 필요함 (Code v33)');
+    else toast('불러오지 못함: '+(e.message||e));
+  });
+}
+function payStop(){PAY.on=false;PAY.only=false;PAY.marks={};PAY.title='';document.body.classList.remove('pay-on','pay-only');$('#btnPay').classList.remove('on');$('#payOnly').classList.remove('on');payPopClose();render();}
+function payRows(){
+  var out=[];walk(data.root,function(u){u.members.forEach(function(m){if(m.concurrent)return;var k=PAY.marks[payKey(m)];if(!k)return;
+    var path=pathTo(u.id).filter(function(p){return p.type!=='임원';}).map(function(p){return p.name;});
+    out.push({m:m,k:k,u:u,org:path.join(' › ')||u.name});});});
+  return out;
+}
+function payCount(){var r=payRows(),nr=0,np=0;r.forEach(function(x){if(x.k.r)nr++;if(x.k.p)np++;});
+  var gone=Object.keys(PAY.marks).length-r.length;
+  $('#payCnt').textContent='인상 '+nr+'명 · 진급 '+np+'명'+(gone>0?' · 조직도에 없는 '+gone+'명':'');}
+function payPopClose(){var p=$('#payPop');p.hidden=true;p.innerHTML='';}
+function payPopOpen(mid,x,y){
+  var r=findMember(mid);if(!r)return;var m=r.m,k=PAY.marks[payKey(m)]||{};
+  var p=$('#payPop');
+  p.innerHTML='<h4>'+esc(m.name)+' <small style="font-weight:400;color:var(--ink-3)">'+esc(m.rank||'')+'</small></h4><div class="pp-sub">'+esc(r.u.name)+'</div>'
+    +'<label><input type="checkbox" id="ppR"'+(k.r?' checked':'')+'> 임금인상</label>'
+    +'<label><input type="checkbox" id="ppP"'+(k.p?' checked':'')+'> 진급 <input type="text" id="ppTo" placeholder="진급 직급 (예: 과장)" value="'+esc(k.to||'')+'"></label>'
+    +'<label>메모 <input type="text" id="ppNote" maxlength="200" value="'+esc(k.note||'')+'"></label>'
+    +(k.by?'<div class="pp-sub" style="margin:4px 0 0">'+esc(k.by)+' · '+esc(String(k.at||'').slice(0,10))+'</div>':'')
+    +'<div class="pp-btns"><button class="btn sm" type="button" data-pp="x">닫기</button><button class="btn sm primary" type="button" data-pp="save">저장</button></div>';
+  p.hidden=false;p.dataset.mid=mid;
+  var W=p.offsetWidth,H=p.offsetHeight;p.style.left=Math.max(8,Math.min(x+8,innerWidth-W-8))+'px';p.style.top=Math.max(8,Math.min(y+8,innerHeight-H-8))+'px';
+  $('#ppTo').oninput=function(){if(this.value.trim())$('#ppP').checked=true;};
+}
+function payPopSave(){
+  var p=$('#payPop'),r=findMember(p.dataset.mid);if(!r)return;var m=r.m,key=payKey(m);
+  var v={r:$('#ppR').checked?1:0,p:$('#ppP').checked?1:0,to:$('#ppTo').value.trim(),note:$('#ppNote').value.trim(),name:m.name,org:r.u.name};
+  var set={};set[key]=(v.r||v.p)?v:null;
+  auPost({action:'opSave',set:set}).then(function(d){PAY.marks=d.marks||PAY.marks;PAY.rev=d.rev;payPopClose();render();payCount();toast('저장함');})
+    .catch(function(e){if(e.auth)payLoginForm('로그인이 만료됨 — 다시 로그인');else toast('저장 못함: '+(e.message||e));});
+}
+function payPrintList(){
+  var rows=payRows().sort(function(a,b){return (b.k.p-a.k.p)||(b.k.r-a.k.r)||a.org.localeCompare(b.org,'ko')||rankIdx(a.m.rank)-rankIdx(b.m.rank);});
+  var nr=0,np=0;rows.forEach(function(x){if(x.k.r)nr++;if(x.k.p)np++;});
+  var h='<h2>'+esc((PAY.title?PAY.title+' ':'')+'임금인상·진급 대상자')+'</h2><p class="pp-sum">기준일 '+esc(data.asOf||'-')+' · 임금인상 '+nr+'명 · 진급 '+np+'명 · 출력 '+esc(today())+'</p>';
+  h+='<table><thead><tr><th style="width:34px">No</th><th>소속</th><th>이름</th><th>현 직급</th><th>임금인상</th><th>진급</th><th>진급 직급</th><th>메모</th></tr></thead><tbody>';
+  h+=rows.map(function(x,i){return '<tr><td>'+(i+1)+'</td><td>'+esc(x.org)+'</td><td>'+esc(x.m.name)+'</td><td>'+esc(x.m.rank||'')+'</td><td>'+(x.k.r?'○':'')+'</td><td>'+(x.k.p?'○':'')+'</td><td>'+esc(x.k.to||'')+'</td><td>'+esc(x.k.note||'')+'</td></tr>';}).join('')||'<tr><td colspan="8">표시된 사람 없음</td></tr>';
+  h+='</tbody></table>';
+  $('#payPrint').innerHTML=h;document.body.classList.add('print-pay');
+  setTimeout(function(){window.print();},50);
+}
 
 /* ---------- 업무상 이동(파견) ----------
    공식 인사이동(HUB 조직도)은 그대로 두고, 업무상 어디서 일하는지만 따로 옮깁니다.
@@ -1739,6 +1891,7 @@ function fileAction(a){
   $('#moreMenu').open=false;
   if(a==='hub')openHubSync();
   else if(a==='print')window.print();
+  else if(a==='pay')payStart();
   else if(a==='png')exportPNG();
   else if(a==='csv')exportCSV();
   else if(a==='html')exportHTML();
@@ -1763,6 +1916,21 @@ function toast(msg){var t=$('#toast');t.textContent=msg;t.classList.add('show');
 /* ---------- 이벤트 ---------- */
 function bind(){
   var tree=$('#tree'),vp=$('#viewport'),dr=$('#drawer');
+  /* 임금인상·진급 표시 중: 이름 누르면 표시 창 (편집·업무이동 중엔 원래 동작) */
+  tree.addEventListener('click',function(e){
+    if(!PAY.on||editMode||workMode)return;
+    var mi=e.target.closest('.card [data-mid]');if(!mi)return;
+    e.stopPropagation();e.preventDefault();payPopOpen(mi.dataset.mid,e.clientX,e.clientY);
+  },true);
+  $('#payPop').addEventListener('click',function(e){var b=e.target.closest('[data-pp]');if(!b)return;if(b.dataset.pp==='save')payPopSave();else payPopClose();});
+  $('#payPop').addEventListener('keydown',function(e){if(e.key==='Enter'){e.preventDefault();payPopSave();}if(e.key==='Escape')payPopClose();});
+  document.addEventListener('mousedown',function(e){var p=$('#payPop');if(!p.hidden&&!p.contains(e.target)&&!e.target.closest('.card [data-mid]'))payPopClose();});
+  $('#btnPay').onclick=payStart;
+  $('#payDone').onclick=payStop;
+  $('#payOnly').onclick=function(){PAY.only=!PAY.only;this.classList.toggle('on',PAY.only);document.body.classList.toggle('pay-only',PAY.only);};
+  $('#payPrintChart').onclick=function(){window.print();};
+  $('#payPrintList').onclick=payPrintList;
+  $('#payTitle').onchange=function(){var v=this.value.trim();auPost({action:'opSave',set:{},title:v}).then(function(d){PAY.title=d.title||v;toast('기준 저장함');}).catch(function(e){toast('저장 못함: '+(e.message||e));});};
   tree.addEventListener('click',function(e){
     var fb=e.target.closest('[data-fold]');
     if(fb){e.stopPropagation();var id=fb.dataset.fold;if(ui.collapsed[id])delete ui.collapsed[id];else ui.collapsed[id]=true;saveUI();render();return;}
@@ -1816,6 +1984,14 @@ function bind(){
   /* 보기 */
   $('#chips').addEventListener('click',function(e){
     var c=e.target.closest('[data-chip]');if(!c)return;var k=c.dataset.chip;
+    var isDiv=divisions().some(function(d){return d.id===k;});
+    if(isDiv&&(e.ctrlKey||e.metaKey)){            /* Ctrl+클릭 : 본부 여러 개 골라 그것만 보기 */
+      if(!multiSel.length&&ui.view!=='all'&&divisions().some(function(d){return d.id===ui.view;}))multiSel=[ui.view];
+      var ix=multiSel.indexOf(k);if(ix>=0)multiSel.splice(ix,1);else multiSel.push(k);
+      ui.view='all';multiSel.forEach(function(id){var f=find(id);if(f)expandAll(f.u);});
+      saveUI();render();fit();return;
+    }
+    multiSel=[];
     if(k==='vac'){vacFocus=!vacFocus;if(vacFocus){ui.view='all';ui.collapsed={};}render();fit();return;}
     if(k==='all'){ui.view='all';ui.collapsed={};}
     else if(k==='top'){ui.view='all';ui.collapsed={};divisions().forEach(function(d){if(d.children.length)ui.collapsed[d.id]=true;});}
@@ -1898,8 +2074,14 @@ function bind(){
   });
   /* 인쇄 때 한 장에 맞추기 */
   var before=null;
-  window.addEventListener('beforeprint',function(){before=ui.scale;var t=$('#tree');ui.scale=Math.min(1,1500/t.offsetWidth,960/t.offsetHeight);layoutStage();});
-  window.addEventListener('afterprint',function(){if(before!==null){ui.scale=before;before=null;layoutStage();}});
+  /* A4 가로(여백 7mm) 인쇄 영역 ≈ 1070×740px 에 머리(로고·제목) 줄을 뺀 만큼 맞춤 → 한 장 */
+  window.addEventListener('beforeprint',function(){
+    if(before!==null)return;
+    before=ui.scale;var t=$('#tree'),w=t.offsetWidth,h=t.offsetHeight;
+    ui.scale=Math.min(1.4,1066/w,(740-62)/h);layoutStage();
+    $('#viewport').style.height=Math.floor(h*ui.scale)+'px';$('#sizer').style.margin='0 auto';
+  });
+  window.addEventListener('afterprint',function(){if(before!==null){ui.scale=before;before=null;$('#viewport').style.height='';layoutStage();}document.body.classList.remove('print-pay');});
   var rzT=0,rzW=window.innerWidth;window.addEventListener('resize',function(){layoutStage();if(autoFit&&window.innerWidth!==rzW){rzW=window.innerWidth;clearTimeout(rzT);rzT=setTimeout(fit,150);}});
   document.addEventListener('click',function(e){
     var t=e.target;if(!t||!t.closest)return;
