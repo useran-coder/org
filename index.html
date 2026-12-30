@@ -5,7 +5,7 @@
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <meta name="color-scheme" content="light">
 <meta name="org-count" content="100/107">
-<script>var ORG_VER='v15';</script>
+<script>var ORG_VER='v16';</script>
 <title>동방파스텍 전사 조직도</title>
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
@@ -997,8 +997,11 @@ function staffTenureYearsDays(d,asOf){
   var days=Math.round((now-base)/86400000);
   return String(years).padStart(2,'0')+'년 '+String(days).padStart(2,'0')+'일';
 }
-function hireDateHTML(m){
+/* 입사일 켜도 조직도 카드에 안 보이는 사람(사용자 지정 2026-12-30) — 오른쪽 패널·직원현황에는 그대로 */
+var HIRE_HIDE={'지춘남':1,'지대한':1,'홍춘순':1};
+function hireDateHTML(m,inCard){
   if(!ui.hireDates)return '';
+  if(inCard!==false&&HIRE_HIDE[m.name])return '';
   var d=staffHireDate(m),tenure=d?staffTenureYearsDays(d,today()):'';
   return '<small class="hire-date">입사 '+esc(d||'미등록')+(tenure?' ('+esc(tenure)+')':'')+'</small>';
 }
@@ -1213,7 +1216,7 @@ function drawerView(f){
   h+='<section><h4>구성원 <span>'+u.members.length+'명</span></h4><ul class="plist">';
   h+=list.map(function(m){
     var nm=m.hubId?'<a href="https://hub.dbang.co.kr/people/'+encodeURIComponent(m.hubId)+'" target="_blank" rel="noopener" title="HUB 프로필 열기">'+esc(m.name)+'</a>':esc(m.name);
-    return '<li><span class="av">'+esc((m.name||'?').slice(0,1))+'</span><div><b>'+nm+hireDateHTML(m)+'</b><span>'+esc([m.rank,m.duty].filter(Boolean).join(' · ')||'-')+'</span></div>'+(m.lead?'<em class="tag lead">'+(LEAD_LABEL[u.type]||'리더')+'</em>':'')+(m.concurrent?'<em class="tag">겸직</em>':'')+'</li>';
+    return '<li><span class="av">'+esc((m.name||'?').slice(0,1))+'</span><div><b>'+nm+hireDateHTML(m,false)+'</b><span>'+esc([m.rank,m.duty].filter(Boolean).join(' · ')||'-')+'</span></div>'+(m.lead?'<em class="tag lead">'+(LEAD_LABEL[u.type]||'리더')+'</em>':'')+(m.concurrent?'<em class="tag">겸직</em>':'')+'</li>';
   }).join('')||'<li class="empty">직속 구성원이 없습니다</li>';
   h+='</ul></section>';
   if(u.children.length){
