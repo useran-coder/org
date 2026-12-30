@@ -5,7 +5,7 @@
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <meta name="color-scheme" content="light">
 <meta name="org-count" content="100/107">
-<script>var ORG_VER='v26';</script>
+<script>var ORG_VER='v27';</script>
 <title>동방파스텍 전사 조직도</title>
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
@@ -38,6 +38,16 @@ button{cursor:pointer}
 body.edit .brand p input{display:inline-block}
 body.edit .brand p #asOfText{display:none}
 .kpis{display:flex;gap:6px}
+#printStats{display:none;margin-left:auto;font-size:10.5px;color:var(--ink-2)}
+#printStats .ps-h{font-size:11px;margin:0 0 3px;text-align:right;color:var(--ink-2)}
+#printStats .ps-h b{color:var(--ink);font-size:12px}
+#printStats .ps-h .lk{color:var(--warn)}#printStats .ps-h .ov{color:var(--over)}
+#printStats table{border-collapse:collapse;margin-left:auto}
+#printStats th,#printStats td{border:1px solid #d5dbe1;padding:2px 6px;text-align:right;white-space:nowrap;font-variant-numeric:tabular-nums}
+#printStats th{background:#f3f5f7;font-weight:700;color:var(--ink);text-align:center}
+#printStats th.sub{font-weight:400;color:var(--ink-2);font-size:9.5px}
+#printStats td.l{text-align:left;background:#f3f5f7;font-weight:700}
+#printStats .neg{color:var(--warn)}#printStats .pos{color:var(--over)}
 .kpi{padding:5px 12px;border-radius:8px;background:var(--soft);border:1px solid var(--line);font-size:11.5px;color:var(--ink-3);line-height:1.25}
 .kpi b{display:block;font-size:16px;color:var(--ink);font-weight:800}
 .kpi b small{font-size:12px;color:var(--ink-3);font-weight:700}
@@ -448,8 +458,6 @@ body.work #viewport{background-image:radial-gradient(#ded3f3 1px,transparent 1px
 @media (max-width:1100px){.kpis{display:none}.search input{width:170px}}
 
 /* ---------- 인쇄 ---------- */
-@page{size:A3 landscape;margin:8mm}
-@page{size:A4 landscape;margin:7mm}
 @media print{
   *{-webkit-print-color-adjust:exact;print-color-adjust:exact}
   html,body{height:auto;overflow:visible;background:#fff}
@@ -459,6 +467,7 @@ body.work #viewport{background-image:radial-gradient(#ded3f3 1px,transparent 1px
   #viewport{overflow:hidden!important;background:none!important;flex:none}
   html,body{display:block!important;height:auto!important;overflow:visible!important}
   .workhint,.payhint,#payPop,.kpis{display:none!important}
+  #printStats{display:block!important}
   body.print-pay .canvas{display:none!important}
   body:not(.print-pay) #payPrint{display:none!important}
   .card{box-shadow:none!important}
@@ -503,6 +512,7 @@ body.work #viewport{background-image:radial-gradient(#ded3f3 1px,transparent 1px
 .hire-empty{text-align:center;color:var(--ink-3);padding:24px!important}
 @media(max-width:700px){.hire-charts{grid-template-columns:1fr;gap:16px}.hire-kgrid{grid-template-columns:repeat(2,1fr)}.hire-filters label{min-width:120px}.stats-tabs button{flex:1;padding:9px 8px}.hire-charts h3 small{display:block;margin:5px 0 0}}
 </style>
+<style id="pageSz">@page{size:A4 landscape;margin:7mm}</style>
 </head>
 <body>
 <header class="top">
@@ -515,6 +525,7 @@ body.work #viewport{background-image:radial-gradient(#ded3f3 1px,transparent 1px
     </div>
   </div>
   <div class="kpis" id="kpis"></div>
+  <div id="printStats"></div>
   <div class="actions">
     <label class="search" title="Ctrl+F">
       <svg viewBox="0 0 20 20" fill="none" stroke="currentColor" stroke-width="2"><circle cx="9" cy="9" r="6"/><path d="M14 14l4 4"/></svg>
@@ -531,6 +542,7 @@ body.work #viewport{background-image:radial-gradient(#ded3f3 1px,transparent 1px
         <button type="button" data-file="pay">임금인상·진급 표시 <small>관리자</small></button>
         <hr>
         <button type="button" data-file="print">인쇄 / PDF 저장 <small>A4 가로 한 장</small></button>
+        <button type="button" data-file="print3">인쇄 / PDF 저장 <small>A3 가로 한 장</small></button>
         <button type="button" data-file="png">이미지(PNG) 저장</button>
         <button type="button" data-file="csv">구성원 명단 엑셀(CSV)</button>
         <hr>
@@ -1495,6 +1507,27 @@ function divTableHTML(execCur){
   return h;
 }
 
+/* ---------- 인쇄 용지(A4·A3 가로) · 인쇄용 인원현황 ---------- */
+var PAPER_PX={A4:{w:1070,h:740,top:110},A3:{w:1526,h:1060,top:120}}; /* 여백 뺀 인쇄 영역(px, 96dpi) · top = 머리(로고·인원현황) 몫 */
+function setPaper(pp){var st=$('#pageSz');if(st)st.textContent=pp==='A3'?'@page{size:A3 landscape;margin:8mm}':'@page{size:A4 landscape;margin:7mm}';}
+function printAs(pp){ui.paper=pp==='A3'?'A3':'A4';saveUI();setPaper(ui.paper);setTimeout(function(){window.print();},30);}
+function printStatsHTML(){
+  var T=totals(data.root),lack=0,over=0;
+  walk(data.root,function(u){if(!hasQuota(u))return;var own=ownCount(u),q=+u.quota;if(own<q)lack+=q-own;else if(own>q)over+=own-q;});
+  var rate=T.q?Math.round(T.cur/T.q*1000)/10:0;
+  var cols=[{n:'전체',t:T}];
+  var dv=divisions(true);dv=dv.filter(function(d){return !d.staff;}).concat(dv.filter(function(d){return d.staff;}));
+  dv.forEach(function(d){if(HIDE[d.id])return;cols.push({n:d.name,t:totals(d)});
+    var g=subGroups(d);if(g.length>=2)g.forEach(function(x){if(!HIDE[x.id])cols.push({n:x.name,t:totals(x),sub:1});});});
+  function df(t){if(!t.hasQ)return '-';var g=t.cur-t.q;return '<span class="'+(g<0?'neg':g>0?'pos':'')+'">'+(g>0?'+':'')+g+'</span>';}
+  var h='<div class="ps-h">인원현황 · 현원 <b>'+T.cur+'</b>명 · 정원 <b>'+T.q+'</b>명 · 충원율 <b>'+rate+'%</b> · <span class="lk">결원 '+lack+'</span> · <span class="ov">정원 초과 '+over+'</span></div>';
+  h+='<table><tr><th></th>'+cols.map(function(c){return '<th class="'+(c.sub?'sub':'')+'">'+(c.sub?'└ ':'')+esc(c.n)+'</th>';}).join('')+'</tr>';
+  h+='<tr><td class="l">현원</td>'+cols.map(function(c){return '<td>'+c.t.cur+'</td>';}).join('')+'</tr>';
+  h+='<tr><td class="l">정원</td>'+cols.map(function(c){return '<td>'+(c.t.hasQ?c.t.q:'-')+'</td>';}).join('')+'</tr>';
+  h+='<tr><td class="l">차이</td>'+cols.map(function(c){return '<td>'+df(c.t)+'</td>';}).join('')+'</tr></table>';
+  return h;
+}
+
 function openStats(tab){
   var T=totals(data.root),lack=0,over=0,issues=[],ranks={};
   walk(data.root,function(u){
@@ -2063,7 +2096,8 @@ function exportPNG(){
 function fileAction(a){
   $('#moreMenu').open=false;
   if(a==='hub')openHubSync();
-  else if(a==='print')window.print();
+  else if(a==='print')printAs('A4');
+  else if(a==='print3')printAs('A3');
   else if(a==='pay')payStart();
   else if(a==='png')exportPNG();
   else if(a==='csv')exportCSV();
@@ -2240,7 +2274,7 @@ function bind(){
     var k=e.key.toLowerCase(),mod=e.ctrlKey||e.metaKey,typing=/INPUT|TEXTAREA|SELECT/.test(e.target.tagName);
     if(mod&&k==='f'){e.preventDefault();$('#q').focus();$('#q').select();return;}
     if(mod&&k==='s'){e.preventDefault();persist();toast('이 브라우저에 저장했습니다 (수정할 때마다 자동 저장됩니다)');return;}
-    if(mod&&k==='p'){e.preventDefault();window.print();return;}
+    if(mod&&k==='p'){e.preventDefault();printAs(ui.paper||'A4');return;}
     if(k==='escape'&&e.target.id!=='q'){
       if($('#modal').classList.contains('open')){closeModal();if(typing)e.target.blur();return;}
       if(typing){e.target.blur();return;}
@@ -2255,11 +2289,13 @@ function bind(){
   });
   /* 인쇄 때 한 장에 맞추기 */
   var before=null;
-  /* A4 가로(여백 7mm) 인쇄 영역 ≈ 1070×740px 에 머리(로고·제목) 줄을 뺀 만큼 맞춤 → 한 장 */
+  /* 고른 용지(A4·A3 가로) 인쇄 영역(PAPER_PX)에 머리(로고·인원현황) 줄을 뺀 만큼 맞춤 → 한 장 */
   window.addEventListener('beforeprint',function(){
     if(before!==null)return;
+    setPaper(ui.paper||'A4');var ps=$('#printStats');if(ps)ps.innerHTML=printStatsHTML();
+    var P=PAPER_PX[ui.paper==='A3'?'A3':'A4'];
     before=ui.scale;var t=$('#tree'),w=t.offsetWidth,h=t.offsetHeight;
-    ui.scale=Math.min(1.4,1066/w,(740-62)/h);layoutStage();
+    ui.scale=Math.min(ui.paper==='A3'?2:1.4,(P.w-4)/w,(P.h-P.top)/h);layoutStage();
     $('#viewport').style.height=Math.floor(h*ui.scale)+'px';$('#sizer').style.margin='0 auto';
   });
   window.addEventListener('afterprint',function(){if(before!==null){ui.scale=before;before=null;$('#viewport').style.height='';layoutStage();}document.body.classList.remove('print-pay');});
@@ -2276,7 +2312,7 @@ function bind(){
 }
 
 /* ---------- 시작 ---------- */
-load();try{if(!localStorage.getItem('orgLeadFixV4')){var _lf=leadRepair();localStorage.setItem('orgLeadFixV4','1');if(_lf)persist();}}catch(e){}ghLoad();bind();
+load();setPaper(ui.paper||'A4');try{if(!localStorage.getItem('orgLeadFixV4')){var _lf=leadRepair();localStorage.setItem('orgLeadFixV4','1');if(_lf)persist();}}catch(e){}ghLoad();bind();
 try{render();}
 catch(err){
   if(savedAt){data=clone(SEED);normalize(data.root);savedAt=null;try{render();toast('브라우저에 저장된 수정본에 문제가 있어 처음 데이터로 열었습니다');}catch(e2){showFatal('조직도를 그리지 못했습니다',e2.message);return;}}
